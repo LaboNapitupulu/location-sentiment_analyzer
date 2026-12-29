@@ -1,60 +1,44 @@
-# GeoSentiment Analyzer: Real-Time Google Maps Review Analytics
+# GeoSentiment Analyzer
 
-A full-stack, real-time analytics dashboard engineered to extract, process, and analyze Google Maps reviews using state-of-the-art NLP models.
+Bahasa Indonesia | [English](README.en.md)
 
-![Python](https://img.shields.io/badge/Python-3.11-blue?style=flat-square&logo=python)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.170-009688?style=flat-square&logo=fastapi)
-![React](https://img.shields.io/badge/React-Vite-61DAFB?style=flat-square&logo=react)
-![Playwright](https://img.shields.io/badge/Playwright-Scraping-2EAD33?style=flat-square&logo=playwright)
-![Transformers](https://img.shields.io/badge/HuggingFace-Transformers-FFD21E?style=flat-square&logo=huggingface)
+Aplikasi web yang membaca ulasan sebuah tempat di Google Maps, menilai sentimennya, lalu merangkum hal yang paling sering dipuji dan dikeluhkan.
 
----
+![Contoh hasil analisis: pembagian sentimen, kata kunci, dan konflik rating](docs/demo.png)
 
-## Project Overview
+**Coba langsung:** buka [location-sentiment-analyzer.vercel.app](https://location-sentiment-analyzer.vercel.app), lalu pilih **See a sample analysis**. Demo ini jalan tanpa backend. Ulasannya karangan, tetapi sentimen, kata kunci, dan terjemahannya keluaran asli model.
 
-GeoSentiment Analyzer provides an interactive, live look at public sentiment for any location on Google Maps. Users can search for a place or paste an official Maps link. A custom headless browser scraper extracts up to 100 reviews in real time, routes Indonesian and non-Indonesian text to appropriate sentiment models, and translates featured Indonesian reviews to English locally.
+## Fitur
 
----
+- **Pengambilan ulasan:** Playwright membaca hingga 100 ulasan dari halaman Google Maps, dengan kemajuan yang tampil langsung.
+- **Sentimen dua jalur:** IndoBERT untuk ulasan berbahasa Indonesia, XLM-R untuk bahasa lain.
+- **Kata kunci dengan negasi:** "gak ramah" dihitung sebagai `tidak ramah`, bukan `ramah`.
+- **Konflik rating:** menandai ulasan bintang tinggi yang isinya negatif, dan sebaliknya.
+- **Terjemahan lokal:** ulasan pilihan diterjemahkan ke bahasa Inggris tanpa API berbayar.
+- **Pencarian tempat:** memakai Google Places bila kuncinya diisi; jika tidak, Photon/OpenStreetMap.
+- **Ekspor CSV** yang aman dibuka di Excel.
 
-## Core Features
+## Teknologi
 
-- **Real-Time Scraping:** Utilizes a highly resilient Playwright scraper with structural DOM fallback (rating-stars traversal) to bypass Google's aggressive A/B testing and class obfuscation.
-- **Multilingual NLP Routing:** Uses IndoBERT for Indonesian reviews and lazily loads an XLM-R model for English or other languages.
-- **On-the-fly Translation:** Employs a local translation model (`Helsinki-NLP/opus-mt-id-en`) to translate featured Indonesian reviews into English without relying on paid APIs.
-- **Place Search:** Autocomplete is powered by Google Places when configured, with a Photon/OpenStreetMap fallback.
-- **Anomaly Detection & Keyword Extraction:** Detects high-confidence rating/text conflicts and preserves negation phrases such as `tidak ramah` in keywords.
-- **Live Event Streaming (SSE):** The backend streams extraction and analysis progress to the frontend in real-time via Server-Sent Events.
+| Bagian | Teknologi |
+| --- | --- |
+| Backend | Python 3.11, FastAPI, SSE |
+| Pengambilan data | Playwright (Chromium) |
+| Model | PyTorch, Transformers |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, Recharts |
 
----
+## Menjalankan di komputer sendiri
 
-## Technical Stack
+Yang dibutuhkan: Windows 10/11, Node.js 20 atau lebih baru, [uv](https://docs.astral.sh/uv/), dan ruang kosong untuk model (sekitar 3,3 GB).
 
-- **Backend:** Python 3.11, FastAPI, SSE-Starlette
-- **Scraping Engine:** Playwright (Chromium)
-- **Machine Learning:** PyTorch, Transformers (IndoBERT)
-- **Frontend:** React, Vite, Tailwind CSS, Recharts
+**1. Ambil kodenya**
 
----
-
-## Getting Started
-
-### Prerequisites
-
-- Windows 10/11
-- Node.js 20 or newer
-- Python 3.11
-- Internet connection (required on first run to download Chromium and NLP models)
-
-### Installation & Setup
-
-**1. Clone the repository:**
-
-```bash
+```powershell
 git clone https://github.com/LaboNapitupulu/location-sentiment_analyzer.git
 cd location-sentiment_analyzer
 ```
 
-**2. Setup Backend Dependencies (using `uv`):**
+**2. Pasang backend**
 
 ```powershell
 $env:UV_CACHE_DIR = "$PWD\.uv-cache"
@@ -63,34 +47,25 @@ uv python install 3.11.9
 uv venv backend\.venv --python 3.11.9
 uv pip install --python backend\.venv\Scripts\python.exe -r backend\requirements.txt
 backend\.venv\Scripts\python.exe -m playwright install chromium
-```
-
-**3. Configure Environment Variables:**
-
-```powershell
 Copy-Item .env.example .env
 ```
 
-**4. Download the Models (about 3.3 GB, once):**
+**3. Unduh model (sekali saja)**
 
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe download_models.py
-cd ..
 ```
 
-Skipping this step works too, but the first analysis then waits for the downloads and blocks other visitors.
+Langkah ini boleh dilewati, tetapi analisis pertama akan menunggu unduhan selesai dan menahan pengunjung lain.
 
-**5. Start the API Server:**
+**4. Jalankan backend** (masih di folder `backend`)
 
 ```powershell
-cd backend
 .\.venv\Scripts\python.exe main.py
 ```
 
-**6. Start the Frontend:**
-
-Open a new terminal window:
+**5. Jalankan frontend** di terminal baru, dari folder utama proyek
 
 ```powershell
 cd frontend
@@ -98,56 +73,80 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173` and search for a place or paste an official Google Maps URL.
+Buka `http://localhost:5173`, lalu cari tempat atau tempel tautan Google Maps.
 
-The Vite development server proxies `/api` and `/health` to the local backend. For a separate deployed backend, set `VITE_API_BASE_URL` in the frontend build environment. When it is empty, the frontend uses the same origin; there is no hard-coded tunnel URL.
+## Hanya lima ulasan yang terbaca?
 
-### Verification
+Tanpa sesi Google yang login, Google Maps hanya menampilkan sekitar lima ulasan per tempat. Aplikasi tetap menganalisisnya dan memberi peringatan, tetapi jumlah itu terlalu sedikit untuk mewakili sebuah tempat.
 
-```powershell
-cd backend
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-
-cd ..\frontend
-npm ci
-npm run lint
-npm test
-npm run build
-```
-
-GitHub Actions runs the same backend and frontend checks on pull requests and pushes to `main`.
-
----
-
-## Troubleshooting: Google Maps "Limited View"
-
-Without a signed-in Google session, Google Maps shows a limited view with only about five reviews per place. The app still analyzes them and displays a warning, but the sample is too small to represent the place. To read more reviews, create a local authenticated browser profile, preferably with a separate Google account:
+Untuk membaca lebih banyak, buat profil peramban lokal. Sebaiknya pakai akun Google terpisah, bukan akun pribadi:
 
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe google_maps_session.py
 ```
 
-Log in manually in the Chromium window, ensure reviews are visible, and press Enter in the terminal. The profile is saved in `.browser-profile`. Update your `.env` to include: `PLAYWRIGHT_USER_DATA_DIR=.browser-profile`.
+Login di jendela yang terbuka, pastikan ulasan terlihat, lalu tekan Enter di terminal. Setelah itu isi `PLAYWRIGHT_USER_DATA_DIR=.browser-profile` di berkas `.env`.
 
----
+## Struktur proyek
 
-## Deployment Architecture (Portfolio Setup)
+```text
+backend/
+  main.py               API dan alur analisis
+  config.py             pengaturan dan versi model
+  download_models.py    unduh semua model di awal
+  google_maps_session.py  buat sesi Google Maps lokal
+  services/             scraper, model, kata kunci, terjemahan, pencarian tempat
+  scripts/              pembuat data demo dan pemeriksaan langsung
+  tests/
+frontend/src/
+  App.tsx               alur utama halaman
+  components/           bagian tampilan
+  demo/analysis.json    data demo hasil scripts/build_demo.py
+  types.ts              bentuk data hasil analisis
+```
 
-To keep hosting costs at zero while running heavy Machine Learning models and a headless Chromium browser, this project utilizes a hybrid deployment approach:
+## Tes
 
-1. **Frontend (Cloud):**
-   - Deployed on **Vercel** (`location-sentiment-analyzer.vercel.app`).
-   - Automatically builds and serves the React + Vite static assets globally.
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+```
 
-2. **Backend (Local Machine + Ngrok):**
-   - The FastAPI backend, PyTorch models, and Playwright scraper run locally on the developer's machine to leverage local RAM and CPU.
-   - The local backend can be exposed with **Ngrok** (e.g., `ngrok http 8001`). Set the resulting URL as `VITE_API_BASE_URL` in Vercel and add the frontend origin to `CORS_ORIGINS`.
+```powershell
+cd frontend
+npm run lint
+npm test
+npm run build
+```
 
-This architecture keeps the heavy backend local, but tunnel URLs are temporary and the in-memory queue/rate limiter assume a single backend process. A durable multi-instance deployment should use a shared job queue and distributed rate limiter.
+GitHub Actions menjalankan pemeriksaan yang sama pada setiap pull request dan push ke `main`.
 
----
+Kalau model atau alur analisis berubah, buat ulang data demo dari folder `backend`:
 
-## Privacy Notice
+```powershell
+.\.venv\Scripts\python.exe -m scripts.build_demo
+```
 
-The `.gitignore` strictly blocks virtual environments, `.env` credential files, and `.browser-profile` session data. No passwords or authentication tokens are ever read by the application or pushed to version control.
+## Deployment
+
+Frontend tayang di Vercel. Backend berjalan di komputer lokal karena memuat model dan Chromium, lalu dibuka lewat ngrok (`ngrok http 8001`). Isi alamat ngrok sebagai `VITE_API_BASE_URL` di Vercel, dan tambahkan alamat frontend ke `CORS_ORIGINS`.
+
+Antrean dan pembatas permintaan disimpan di memori, jadi rancangan ini hanya cocok untuk satu proses backend.
+
+## Batasan
+
+- **Akurasi belum diukur.** Model belum diuji pada kumpulan ulasan berlabel. Ulasan netral, sarkastis, dan campuran paling mungkin salah dinilai.
+- **Rata-rata bintang hanya dari ulasan yang terbaca,** jadi bisa berbeda dari angka di Google Maps.
+- **Terjemahan bisa keliru,** terutama untuk bahasa gaul, dan hanya mencakup ulasan pilihan.
+- **Pengambilan ulasan bergantung pada susunan halaman Google** dan bisa berhenti bekerja saat susunannya berubah.
+
+## Penggunaan yang bertanggung jawab
+
+Proyek ini dibuat untuk belajar dan portofolio. Ketentuan layanan Google membatasi akses otomatis ke Google Maps. Baca ketentuannya sebelum memakai scraper, jaga jumlah permintaan tetap kecil, dan pilih Places API resmi untuk kebutuhan produksi. Akun yang dipakai untuk scraping bisa dibatasi Google.
+
+Aplikasi tidak menyimpan hasil analisis, dan nama pengulas disamarkan. Berkas `.env` dan `.browser-profile` tidak ikut masuk ke Git.
+
+## Lisensi
+
+Kode sumber memakai [Lisensi MIT](LICENSE). Model diunduh terpisah dan mengikuti ketentuannya masing-masing; dua dari tiga model tidak mencantumkan lisensi di metadata halamannya, jadi periksa dulu sebelum pemakaian komersial. Data tempat berasal dari © kontributor OpenStreetMap (ODbL) atau Google Places.
