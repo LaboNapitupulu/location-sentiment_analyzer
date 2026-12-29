@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { Check, Copy, X } from 'lucide-react'
 import { formatDecimal, useText, type Language } from '../i18n'
-import { reviewSentence } from '../lib/highlights'
+import { reviewSentence, shorten } from '../lib/highlights'
 import { cn } from '../lib/utils'
 import type { Review, Sentiment, Tone } from '../types'
 import { Mark, Marked } from './Highlight'
@@ -21,6 +21,9 @@ type SortOption = typeof SORT_OPTIONS[number]
 
 const ATTENTION_ORDER: Record<Sentiment, number> = { Negative: 1, Neutral: 2, Positive: 3 }
 const TONE: Record<Sentiment, Tone> = { Positive: 'positive', Neutral: 'neutral', Negative: 'negative' }
+// Cut only when it saves a good part of the text.
+const LONG_REVIEW = 420
+const SHORT_REVIEW = 300
 const getReviewId = (review: Review) => review.review_id ?? `${review.text}-${review.date}`
 
 function renderStars(rating: number | null): string {
@@ -67,6 +70,7 @@ export function ReviewExplorer({
   const [sortBy, setSortBy] = useState<SortOption>('attention')
   const [visibleCount, setVisibleCount] = useState(10)
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [openReviews, setOpenReviews] = useState<Record<string, boolean>>({})
   const [expandedTranslations, setExpandedTranslations] = useState<Record<string, boolean>>({})
 
   // Keywords are picked above this list, so without scrolling the click would
@@ -252,12 +256,18 @@ export function ReviewExplorer({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
           {displayedReviews.map((review) => {
             const reviewId = getReviewId(review)
             const isAnomaly = anomalyKeySet.has(reviewId)
             const isExpanded = expandedTranslations[reviewId] ?? false
             const hasTranslation = Boolean(review.translation_en && review.translation_en !== review.text)
+            const isLong = review.text.length > LONG_REVIEW
+            // A search leads to a phrase that may sit in the hidden part.
+            const search = `${selectedKeyword ?? ''} ${searchQuery}`.trim()
+            const openKey = `${reviewId} ${search}`
+            const isOpen = openReviews[openKey] ?? search !== ''
+            const sentence = reviewSentence(review.text, review.highlights)
             const confidence = Math.round(review.confidence * 100)
 
             return (
@@ -270,8 +280,18 @@ export function ReviewExplorer({
                 )}
               >
                 <p className="break-words text-xl leading-relaxed">
-                  <Marked sentence={reviewSentence(review.text, review.highlights)} />
+                  <Marked sentence={isLong && !isOpen ? shorten(sentence, SHORT_REVIEW) : sentence} />
                 </p>
+                {isLong && (
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenReviews((previous) => ({ ...previous, [openKey]: !isOpen }))}
+                    className="link self-start"
+                  >
+                    {isOpen ? t.explorer.showLess : t.explorer.showMore}
+                  </button>
+                )}
 
                 {isExpanded && (
                   <p lang="en" className="mt-3 border-t border-rule pt-3 leading-relaxed">{review.translation_en}</p>

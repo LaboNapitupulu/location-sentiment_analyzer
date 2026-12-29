@@ -314,6 +314,24 @@ test('phrases found by the backend are highlighted in the review', async () => {
   expect(article.textContent).toContain('😍 Kopi enak, parkir susah')
 })
 
+test('a long review is cut short until it is opened or searched', async () => {
+  const payload = complete()
+  const text = `${'Tempatnya luas dan bersih. '.repeat(20)}Toiletnya kotor.`
+  analyze = async () => sse([{ ...payload, reviews: [{ ...payload.reviews[0], text }] }])
+  render(<App />)
+  submit(MAPS_URL)
+
+  const article = await screen.findByRole('article')
+  expect(article.textContent).not.toContain('Toiletnya kotor.')
+  fireEvent.click(screen.getByRole('button', { name: 'Read more' }))
+  expect(article.textContent).toContain(text)
+  fireEvent.click(screen.getByRole('button', { name: 'Show less' }))
+  expect(article.textContent).not.toContain('Toiletnya kotor.')
+
+  fireEvent.change(screen.getByPlaceholderText('Search text or author'), { target: { value: 'toiletnya' } })
+  expect(screen.getByRole('article').textContent).toContain('Toiletnya kotor.')
+})
+
 test('an unreachable server points to the sample analysis', async () => {
   analyze = async () => { throw new TypeError('Failed to fetch') }
   render(<App />)

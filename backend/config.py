@@ -111,6 +111,8 @@ class Settings:
         "dd0791e3c66c8c2c3f54ac54a260de766fbd0a8f",
     )
     translation_batch_size: int = _as_int("TRANSLATION_BATCH_SIZE", 8)
+    translation_max_characters: int = _as_int("TRANSLATION_MAX_CHARACTERS", 600)
+    translation_max_seconds: int = _as_int("TRANSLATION_MAX_SECONDS", 45)
     google_maps_api_key: str = os.getenv("GOOGLE_MAPS_API_KEY", "").strip()
     places_region_code: str = os.getenv("PLACES_REGION_CODE", "ID").strip().upper()
     places_language_code: str = os.getenv("PLACES_LANGUAGE_CODE", "id").strip()

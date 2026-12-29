@@ -1,6 +1,7 @@
 import gc
 import re
 import threading
+import time
 from typing import Any
 
 from config import settings
@@ -66,6 +67,18 @@ def split_for_translation(text: str, max_characters: int = 320) -> list[str]:
     return chunks
 
 
+def limit_chunks(chunks: list[str], max_characters: int) -> tuple[list[str], bool]:
+    """Keep whole chunks up to the limit (always at least one) and tell if any were cut."""
+    kept: list[str] = []
+    length = 0
+    for chunk in chunks:
+        if kept and length + len(chunk) > max_characters:
+            return kept, True
+        kept.append(chunk)
+        length += len(chunk) + 1
+    return kept, False
+
+
 class EnglishTranslator:
     def __init__(self) -> None:
         self._tokenizer: Any = None
@@ -110,6 +123,11 @@ class EnglishTranslator:
             return False
 
     def translate_batch(self, texts: list[str]) -> list[str]:
+        """Translate reviews in order.
+
+        A long review is translated up to a limit and then ends in "…". Reviews
+        that do not fit in the time budget come back as an empty string.
+        """
         if not texts:
             return []
         if not self.is_ready or self._tokenizer is None or self._model is None:
@@ -118,10 +136,11 @@ class EnglishTranslator:
             )
 
         normalized = [str(text).strip() for text in texts]
-        translated_chunks = [
-            split_for_translation(text)
+        limited = [
+            limit_chunks(split_for_translation(text), settings.translation_max_characters)
             for text in normalized
         ]
+        translated_chunks = [chunks for chunks, _ in limited]
         pending_chunks = [
             (text_index, chunk_index, chunk)
             for text_index, chunks in enumerate(translated_chunks)
@@ -129,8 +148,10 @@ class EnglishTranslator:
             if not is_probably_english(chunk)
         ]
         if not pending_chunks:
-            return [" ".join(chunks) for chunks in translated_chunks]
+            return normalized
 
+        unfinished: set[int] = set()
+        deadline = time.monotonic() + settings.translation_max_seconds
         try:
             import torch
 
@@ -140,6 +161,10 @@ class EnglishTranslator:
                     len(pending_chunks),
                     settings.translation_batch_size,
                 ):
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        unfinished = {item[0] for item in pending_chunks[start:]}
+                        break
                     batch_metadata = pending_chunks[
                         start : start + settings.translation_batch_size
                     ]
@@ -155,7 +180,12 @@ class EnglishTranslator:
                         **encoded,
                         max_length=512,
                         num_beams=2,
+                        max_time=remaining,
                     )
+                    if time.monotonic() >= deadline:
+                        # Generation was stopped, so these may end mid-sentence.
+                        unfinished = {item[0] for item in pending_chunks[start:]}
+                        break
                     decoded = self._tokenizer.batch_decode(
                         generated,
                         skip_special_tokens=True,
@@ -166,7 +196,13 @@ class EnglishTranslator:
         except Exception as exc:
             raise RuntimeError(f"Translation inference failed: {exc}") from exc
 
-        translated = [" ".join(chunks) for chunks in translated_chunks]
+        translated_reviews = {item[0] for item in pending_chunks}
+        translated = [
+            normalized[index] if index not in translated_reviews
+            else "" if index in unfinished
+            else " ".join(chunks) + (" …" if was_cut else "")
+            for index, (chunks, was_cut) in enumerate(limited)
+        ]
         if len(translated) != len(normalized):
             raise RuntimeError("The translation model returned an invalid result count.")
         return translated
