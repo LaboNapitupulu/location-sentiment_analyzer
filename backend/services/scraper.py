@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import hashlib
 import re
 import traceback
@@ -226,8 +227,20 @@ def _safe_status(
     return payload
 
 
+# A transparent 1x1 GIF.
+_EMPTY_IMAGE = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
+
+
 async def _block_heavy_resources(route: Any, request: Any) -> None:
-    if request.resource_type in {"image", "media", "font"}:
+    if request.resource_type == "image":
+        # Answer instead of aborting: Google Maps removes the place photo, and
+        # with it the address we need, when the image fails to load.
+        await route.fulfill(
+            content_type="image/gif",
+            headers={"access-control-allow-origin": "*"},
+            body=_EMPTY_IMAGE,
+        )
+    elif request.resource_type in {"media", "font"}:
         await route.abort()
     else:
         await route.continue_()

@@ -128,6 +128,26 @@ class ScraperDOMTests(unittest.IsolatedAsyncioTestCase):
             preview["photo_url"], "https://lh3.googleusercontent.com/gps-cs-s/taman=w397-h298"
         )
 
+    async def test_place_photo_survives_image_blocking(self) -> None:
+        # Google Maps removes the header photo when it fails to load.
+        async def respond(route) -> None:
+            if route.request.resource_type == "image":
+                await scraper._block_heavy_resources(route, route.request)
+            else:
+                await route.fulfill(
+                    content_type="text/html",
+                    body='<h1 class="DUwDvf">Taman</h1><button jsaction="pane.x.heroHeaderImage">'
+                    '<img src="https://lh3.googleusercontent.com/grass-cs/taman=w408-h544"'
+                    ' onerror="this.remove()"></button>',
+                )
+
+        await self.page.route("**/*", respond)
+        await self.page.goto("https://www.google.com/maps/place/Taman")
+        preview = await scraper._extract_place_preview(self.page)
+        self.assertEqual(
+            preview["photo_url"], "https://lh3.googleusercontent.com/grass-cs/taman=w408-h544"
+        )
+
     async def test_account_picture_in_the_photo_header_is_rejected(self) -> None:
         preview = await self._preview(
             '<button jsaction="pane.heroHeaderImage">'
