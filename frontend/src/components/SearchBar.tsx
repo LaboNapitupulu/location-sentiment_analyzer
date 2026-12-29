@@ -129,7 +129,10 @@ export function SearchBar({
           )}
 
           {isLoading ? (
+            // Separate keys keep React from turning this button into the submit
+            // button while its own click is still being handled.
             <button
+              key="cancel"
               type="button"
               onClick={cancelAnalysis}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#fce8e6] dark:bg-[#5c2b29] text-[#c5221f] dark:text-[#f28b82] text-xs font-semibold hover:bg-[#fad2cf] transition-colors"
@@ -138,6 +141,7 @@ export function SearchBar({
             </button>
           ) : (
             <button
+              key="search"
               type="submit"
               disabled={!input.trim()}
               className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] disabled:opacity-40 disabled:hover:bg-[#1a73e8] text-white text-xs sm:text-sm font-semibold shadow-sm transition-all active:scale-[0.98]"

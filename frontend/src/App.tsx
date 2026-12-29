@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Clock3, ShieldAlert, Sun, Moon } from 'lucide-react'
+import { Clock3, Info, ShieldAlert, Sun, Moon } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 
 import { DynamicBackground } from './components/DynamicBackground'
@@ -11,6 +11,7 @@ import { AnalyticsKPIHeader } from './components/AnalyticsKPIHeader'
 import { SentimentChart } from './components/SentimentChart'
 import { ReviewExplorer } from './components/ReviewExplorer'
 import type { Review, Sentiment } from './components/ReviewCard'
+import { cn } from './lib/utils'
 
 
 type Stats = Record<Sentiment, number>
@@ -32,6 +33,7 @@ export type ResultData = {
     model_id: string
     translation_model_id?: string
     translated_review_count?: number
+    multilingual_fallback_count?: number
     source: string
     stateless: boolean
   }
@@ -96,23 +98,18 @@ function isMapsUrl(value: string): boolean {
   }
 }
 
-const getInitialApiBaseUrl = () => {
-  if (typeof window !== 'undefined') {
-    const params = new URLSearchParams(window.location.search)
-    const apiParam = params.get('api')
-    if (apiParam) {
-      const cleaned = apiParam.trim().replace(/\/+$/, '')
-      try {
-        localStorage.setItem('geosentiment-api-base-url', cleaned)
-      } catch {
-        // ignore
-      }
-      return cleaned
-    }
-    const saved = localStorage.getItem('geosentiment-api-base-url')
-    if (saved !== null) return saved.trim().replace(/\/+$/, '')
-  }
-  return (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '')
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '')
+const API_HEADERS = API_BASE_URL.includes('.ngrok')
+  ? { 'ngrok-skip-browser-warning': 'true' }
+  : undefined
+const apiUrl = (path: string) => `${API_BASE_URL}${path}`
+
+type Notice = { title: string; message: string; tone: 'error' | 'info' }
+
+const CONNECTION_LOST: Notice = {
+  title: 'Connection lost',
+  message: 'The connection closed before the analysis finished. Please try again.',
+  tone: 'error',
 }
 
 function App() {
@@ -122,12 +119,11 @@ function App() {
     if (saved) return saved === 'dark'
     return window.matchMedia('(prefers-color-scheme: dark)').matches
   })
-  const [apiBaseUrl] = useState<string>(getInitialApiBaseUrl)
 
   const [isLoading, setIsLoading] = useState(false)
   const [statusText, setStatusText] = useState('')
-  const [warningText, setWarningText] = useState('')
-  const [errorMsg, setErrorMsg] = useState('')
+  const [warnings, setWarnings] = useState<string[]>([])
+  const [notice, setNotice] = useState<Notice | null>(null)
   const [progress, setProgress] = useState(0)
   const [reviewProgress, setReviewProgress] = useState<{ current: number; total: number } | null>(null)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
@@ -143,11 +139,6 @@ function App() {
   const placesSessionTokenRef = useRef(crypto.randomUUID())
   const isFinishedRef = useRef(false)
 
-  const apiUrl = useCallback((path: string) => `${apiBaseUrl}${path}`, [apiBaseUrl])
-  const apiHeaders = useMemo(() => apiBaseUrl.includes('.ngrok')
-    ? { 'ngrok-skip-browser-warning': 'true' }
-    : undefined, [apiBaseUrl])
-
   const buildAnalyzeUrl = (queryInput: string) =>
     apiUrl(`/api/analyze?url=${encodeURIComponent(queryInput)}`)
 
@@ -155,6 +146,12 @@ function App() {
     document.documentElement.classList.toggle('dark', isDark)
     localStorage.setItem('geosentiment-theme', isDark ? 'dark' : 'light')
   }, [isDark])
+
+  useEffect(() => {
+    // Earlier versions stored a backend address taken from the page URL, which
+    // let a shared link redirect a visitor to someone else's server.
+    localStorage.removeItem('geosentiment-api-base-url')
+  }, [])
 
   useEffect(() => {
     if (!isLoading) return
@@ -189,7 +186,7 @@ function App() {
           session_token: placesSessionTokenRef.current,
         })
         const response = await fetch(apiUrl(`/api/places/autocomplete?${params}`), {
-          headers: apiHeaders,
+          headers: API_HEADERS,
           signal: controller.signal,
         })
         if (!response.ok) throw new Error('Place search failed')
@@ -208,7 +205,7 @@ function App() {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [input, isLoading, apiUrl, apiHeaders])
+  }, [input, isLoading])
 
   const selectSuggestion = async (suggestion: PlaceSuggestion) => {
     placesAbortControllerRef.current?.abort()
@@ -227,7 +224,7 @@ function App() {
       if (typeof suggestion.longitude === 'number') params.set('lon', String(suggestion.longitude))
       const response = await fetch(
         apiUrl(`/api/places/details/${encodeURIComponent(suggestion.place_id)}?${params}`),
-        { headers: apiHeaders, signal: controller.signal },
+        { headers: API_HEADERS, signal: controller.signal },
       )
       if (!response.ok) throw new Error('Place details failed')
       const place = await response.json() as PlaceDetails
@@ -257,7 +254,11 @@ function App() {
     closeStream()
     setIsLoading(false)
     setStatusText('')
-    setErrorMsg('Analysis cancelled.')
+    setNotice({
+      title: 'Analysis cancelled',
+      message: 'No results were saved. You can start a new search at any time.',
+      tone: 'info',
+    })
   }
 
   const startAnalysis = (event?: FormEvent) => {
@@ -265,15 +266,23 @@ function App() {
     const trimmedInput = input.trim()
     if (!trimmedInput || isLoading) return
     if (!isMapsUrl(trimmedInput)) {
-      setErrorMsg('Choose a place suggestion or paste an official Google Maps place link.')
+      if (suggestions.length > 0) {
+        void selectSuggestion(suggestions[0])
+        return
+      }
+      setNotice({
+        title: 'Choose a place first',
+        message: 'Pick one of the suggestions or paste an official Google Maps place link.',
+        tone: 'info',
+      })
       setSelectedPlace(null)
       return
     }
 
     closeStream()
     setIsLoading(true)
-    setErrorMsg('')
-    setWarningText('')
+    setNotice(null)
+    setWarnings([])
     setStatusText('Connecting to Google Maps scraper & NLP server...')
     setResultData(null)
     setProgress(0)
@@ -285,11 +294,25 @@ function App() {
 
     const abortController = new AbortController()
     abortControllerRef.current = abortController
+    const fail = (failure: Notice) => {
+      isFinishedRef.current = true
+      setNotice(failure)
+      setIsLoading(false)
+    }
 
+    let receivedData = false
     fetch(buildAnalyzeUrl(trimmedInput), {
-      headers: apiHeaders,
+      headers: API_HEADERS,
       signal: abortController.signal
     }).then(async (response) => {
+      if (response.status === 429) {
+        fail({
+          title: 'Too many requests',
+          message: 'You have reached the analysis limit. Wait about a minute, then try again.',
+          tone: 'error',
+        })
+        return
+      }
       if (!response.ok) throw new Error('Network error')
       const reader = response.body?.getReader()
       if (!reader) throw new Error('No readable stream')
@@ -298,6 +321,7 @@ function App() {
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
+        receivedData = true
         buffer += decoder.decode(value, { stream: true })
         const lines = buffer.split('\n')
         buffer = lines.pop() || ''
@@ -315,13 +339,18 @@ function App() {
               if (typeof data.current === 'number' && typeof data.total === 'number') {
                 setReviewProgress({ current: data.current, total: data.total })
               }
-              if (data.warning && data.status) setWarningText(data.status)
+              const warning = data.warning ? data.status : undefined
+              if (warning) {
+                setWarnings((current) => current.includes(warning) ? current : [...current, warning])
+              }
               if (data.place) setSelectedPlace(data.place)
 
               if (data.error) {
-                isFinishedRef.current = true
-                setErrorMsg(data.status || 'An error occurred while processing reviews.')
-                setIsLoading(false)
+                fail({
+                  title: 'Analysis failed',
+                  message: data.status || 'An error occurred while processing reviews.',
+                  tone: 'error',
+                })
                 closeStream()
                 return
               }
@@ -329,24 +358,39 @@ function App() {
               if (isResultData(data)) {
                 isFinishedRef.current = true
                 setResultData(data)
+                const fallbackCount = data.meta.multilingual_fallback_count ?? 0
+                if (fallbackCount > 0) {
+                  setWarnings((current) => [
+                    ...current,
+                    `${fallbackCount} non-Indonesian reviews were scored by the Indonesian model because the multilingual model is unavailable. Their sentiment may be wrong.`,
+                  ])
+                }
                 setProgress(100)
                 setIsLoading(false)
                 closeStream()
               }
             } catch (error) {
               console.error('Invalid SSE response:', error)
-              isFinishedRef.current = true
-              setErrorMsg('The server returned an unreadable response.')
-              setIsLoading(false)
+              fail({
+                title: 'Analysis failed',
+                message: 'The server returned an unreadable response.',
+                tone: 'error',
+              })
               closeStream()
             }
           }
         }
       }
+      if (!isFinishedRef.current) fail(CONNECTION_LOST)
     }).catch((error) => {
+      // A cancelled run must not touch the state of the run that replaced it.
+      if (abortControllerRef.current !== abortController) return
       if (error.name !== 'AbortError' && !isFinishedRef.current) {
-        setErrorMsg('Gagal terhubung ke server pemrosesan ulasan. Layanan mungkin sedang offline atau dalam pemeliharaan. Silakan coba beberapa saat lagi.')
-        setIsLoading(false)
+        fail(receivedData ? CONNECTION_LOST : {
+          title: 'Server unavailable',
+          message: 'The review server cannot be reached. It may be offline or under maintenance. Please try again later.',
+          tone: 'error',
+        })
       }
       closeStream()
     })
@@ -359,8 +403,8 @@ function App() {
     setProgress(0)
     setElapsedSeconds(0)
     setStatusText('')
-    setWarningText('')
-    setErrorMsg('')
+    setWarnings([])
+    setNotice(null)
     setReviewProgress(null)
     setSelectedKeyword(null)
   }
@@ -484,36 +528,43 @@ function App() {
             </motion.div>
           )}
 
-          {warningText && !isLoading && !errorMsg && (
+          {warnings.length > 0 && !isLoading && !notice && (
             <motion.div 
               key="warning"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="mt-6 p-4 bg-[#fef7e0] dark:bg-[#3d3215] border border-[#fce8b2] dark:border-[#735817] rounded-2xl text-[#b06000] dark:text-[#fdd663] text-xs sm:text-sm font-medium shadow-sm w-full max-w-lg text-left"
+              className="mt-6 p-4 bg-[#fef7e0] dark:bg-[#3d3215] border border-[#fce8b2] dark:border-[#735817] rounded-2xl text-[#b06000] dark:text-[#fdd663] text-xs sm:text-sm font-medium shadow-sm w-full max-w-lg text-left space-y-2"
             >
-              {warningText}
+              {warnings.map((warning) => <p key={warning}>{warning}</p>)}
             </motion.div>
           )}
 
-          {/* Error Banner */}
-          {errorMsg && !isLoading && (
+          {/* Error and information banner */}
+          {notice && !isLoading && (
             <motion.div 
-              key="error"
+              key="notice"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="mt-6 p-4 sm:p-5 bg-[#fce8e6] dark:bg-[#3c1c1b] border border-[#fad2cf] dark:border-[#5c2b29] rounded-2xl text-[#c5221f] dark:text-[#f28b82] w-full max-w-xl shadow-md text-left" 
-              role="alert"
+              className={cn(
+                'mt-6 p-4 sm:p-5 border rounded-2xl w-full max-w-xl shadow-md text-left',
+                notice.tone === 'error'
+                  ? 'bg-[#fce8e6] dark:bg-[#3c1c1b] border-[#fad2cf] dark:border-[#5c2b29]'
+                  : 'bg-[#e8f0fe] dark:bg-[#303134] border-[#d2e3fc] dark:border-[#5f6368]',
+              )}
+              role={notice.tone === 'error' ? 'alert' : 'status'}
             >
               <div className="flex items-start gap-3">
-                <ShieldAlert className="w-5 h-5 text-[#c5221f] dark:text-[#f28b82] shrink-0 mt-0.5" />
+                {notice.tone === 'error'
+                  ? <ShieldAlert className="w-5 h-5 text-[#c5221f] dark:text-[#f28b82] shrink-0 mt-0.5" />
+                  : <Info className="w-5 h-5 text-[#1a73e8] dark:text-[#8ab4f8] shrink-0 mt-0.5" />}
                 <div className="flex-1 min-w-0">
-                  <p className="font-bold text-sm text-[#202124] dark:text-[#fce8e6]">
-                    Gagal Terhubung ke Layanan
+                  <p className="font-bold text-sm text-[#202124] dark:text-[#e8eaed]">
+                    {notice.title}
                   </p>
                   <p className="text-xs text-[#3c4043] dark:text-[#e8eaed] mt-1 leading-relaxed">
-                    {errorMsg}
+                    {notice.message}
                   </p>
                 </div>
               </div>

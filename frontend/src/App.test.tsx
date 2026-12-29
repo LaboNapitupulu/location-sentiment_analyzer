@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+
+import App from './App'
+
+const MAPS_URL = 'https://www.google.com/maps/place/Contoh'
+const encoder = new TextEncoder()
+let analyze: (init?: RequestInit) => Promise<Response>
+let requested: string[]
+
+function sse(events: object[], { keepOpen = false, signal }: { keepOpen?: boolean; signal?: AbortSignal | null } = {}) {
+  return new Response(new ReadableStream({
+    start(controller) {
+      for (const event of events) controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\r\n\r\n`))
+      if (!keepOpen) controller.close()
+      signal?.addEventListener('abort', () => controller.error(new DOMException('Aborted', 'AbortError')))
+    },
+  }))
+}
+
+const complete = (meta = {}) => ({
+  status: 'Complete',
+  progress: 100,
+  stats: { Positive: 1, Neutral: 0, Negative: 0 },
+  reviews: [{ review_id: 'a', text: 'Bagus', rating: 5, sentiment: 'Positive', confidence: 0.9 }],
+  anomalies: [],
+  keywords: [],
+  meta: { analyzed_count: 1, requested_count: 100, model_id: 'model', source: 'Google Maps', stateless: true, ...meta },
+})
+
+const analyzeCalls = () => requested.filter((url) => url.includes('/api/analyze'))
+const input = () => screen.getByRole<HTMLInputElement>('textbox', { name: /google maps link/i })
+
+function submit(value: string) {
+  fireEvent.change(input(), { target: { value } })
+  fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+}
+
+beforeEach(() => {
+  requested = []
+  analyze = async () => sse([complete()])
+  window.matchMedia = vi.fn().mockReturnValue({ matches: false, addListener: vi.fn(), addEventListener: vi.fn() })
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+  vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+    requested.push(url)
+    if (url.includes('/api/analyze')) return analyze(init)
+    if (url.includes('/autocomplete')) {
+      return Promise.resolve(Response.json({
+        suggestions: [{ place_id: 'osm-N-1', text: 'Monas', main_text: 'Monas', secondary_text: 'Jakarta' }],
+      }))
+    }
+    return Promise.resolve(Response.json({
+      place_id: 'osm-N-1', display_name: 'Monas', formatted_address: 'Jakarta', primary_type: '',
+      map_uri: '', map_provider: '', analysis_value: MAPS_URL, photo_url: null, photo_attributions: [],
+    }))
+  }))
+})
+
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
+  vi.unstubAllGlobals()
+})
+
+test('cancel stops the analysis and does not start another one', async () => {
+  analyze = async (init) => sse([{ status: 'Opening', progress: 5 }], { keepOpen: true, signal: init?.signal })
+  render(<App />)
+  submit(MAPS_URL)
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+
+  await screen.findByText('Analysis cancelled')
+  expect(analyzeCalls()).toHaveLength(1)
+  await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull())
+  expect(input().disabled).toBe(false)
+})
+
+test('the backend cannot be replaced through the page URL or an old saved value', async () => {
+  localStorage.setItem('geosentiment-api-base-url', 'https://attacker.example')
+  window.history.replaceState(null, '', '/?api=https://attacker.example')
+  render(<App />)
+  submit(MAPS_URL)
+
+  await waitFor(() => expect(analyzeCalls()).toHaveLength(1))
+  expect(requested.filter((url) => url.includes('attacker.example') && !url.startsWith('/'))).toEqual([])
+  expect(localStorage.getItem('geosentiment-api-base-url')).toBeNull()
+})
+
+test('a stream that ends early shows an error instead of loading forever', async () => {
+  analyze = async () => sse([{ status: 'Opening', progress: 5 }])
+  render(<App />)
+  submit(MAPS_URL)
+
+  await screen.findByText('Connection lost')
+  await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull())
+})
+
+test('rate limiting is not reported as an offline server', async () => {
+  analyze = async () => new Response('{}', { status: 429 })
+  render(<App />)
+  submit(MAPS_URL)
+
+  await screen.findByText('Too many requests')
+})
+
+test('an unreachable server is reported as a connection problem', async () => {
+  analyze = async () => { throw new TypeError('Failed to fetch') }
+  render(<App />)
+  submit(MAPS_URL)
+
+  await screen.findByText('Server unavailable')
+})
+
+test('a backend error is shown with its own message', async () => {
+  analyze = async () => sse([{ status: 'No place was found.', error: true, code: 'SCRAPE_FAILED' }])
+  render(<App />)
+  submit(MAPS_URL)
+
+  await screen.findByText('Analysis failed')
+  screen.getByText('No place was found.')
+})
+
+test('searching a place name picks the first suggestion', async () => {
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'Monas' }))
+  await screen.findByRole('option')
+  fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+
+  await waitFor(() => expect(input().value).toBe(MAPS_URL))
+  expect(analyzeCalls()).toHaveLength(0)
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('every warning stays visible, including the language fallback', async () => {
+  analyze = async () => sse([
+    { status: 'Only 5 reviews could be read.', warning: true },
+    { status: 'Translation is unavailable.', warning: true },
+    complete({ multilingual_fallback_count: 2 }),
+  ])
+  render(<App />)
+  submit(MAPS_URL)
+
+  await screen.findByText('Only 5 reviews could be read.')
+  screen.getByText('Translation is unavailable.')
+  screen.getByText(/2 non-Indonesian reviews/)
+})
