@@ -10,7 +10,7 @@ A full-stack, real-time analytics dashboard engineered to extract, process, and 
 ![Playwright](https://img.shields.io/badge/Playwright-Scraping-2EAD33?style=flat-square&logo=playwright)
 ![Transformers](https://img.shields.io/badge/HuggingFace-Transformers-FFD21E?style=flat-square&logo=huggingface)
 
-![Sample analysis showing the sentiment split, keywords and rating conflicts](docs/demo.png)
+![Sample analysis showing the conclusion, sentiment split and keywords](docs/demo.png)
 
 ---
 
@@ -18,7 +18,7 @@ A full-stack, real-time analytics dashboard engineered to extract, process, and 
 
 GeoSentiment Analyzer provides an interactive, live look at public sentiment for any location on Google Maps. Users can search for a place or paste an official Maps link. A custom headless browser scraper extracts up to 100 reviews in real time, routes Indonesian and non-Indonesian text to appropriate sentiment models, and translates featured Indonesian reviews to English locally.
 
-To look around without a backend, open the [live site](https://location-sentiment-analyzer.vercel.app) and choose **See a sample analysis**. It shows invented reviews that were scored by the real models.
+To look around without a backend, open the [live site](https://location-sentiment-analyzer.vercel.app) and switch to English with the **EN** button and choose **See a sample analysis**. It shows invented reviews that were scored by the real models.
 
 ---
 
@@ -28,6 +28,8 @@ To look around without a backend, open the [live site](https://location-sentimen
 - **Multilingual NLP Routing:** Uses IndoBERT for Indonesian reviews and lazily loads an XLM-R model for English or other languages.
 - **On-the-fly Translation:** Employs a local translation model (`Helsinki-NLP/opus-mt-id-en`) to translate featured Indonesian reviews into English without relying on paid APIs.
 - **Place Search:** Autocomplete is powered by Google Places when configured, with a Photon/OpenStreetMap fallback.
+- **Praise and Complaints as Phrases:** Reports "pelayanan lambat" (slow service) instead of the bare word "pelayanan" (service).
+- **Two Languages:** The interface is in Indonesian and can be switched to English.
 - **Anomaly Detection & Keyword Extraction:** Detects high-confidence rating/text conflicts and preserves negation phrases such as `tidak ramah` in keywords.
 - **Live Event Streaming (SSE):** The backend streams extraction and analysis progress to the frontend in real-time via Server-Sent Events.
 
@@ -38,7 +40,7 @@ To look around without a backend, open the [live site](https://location-sentimen
 - **Backend:** Python 3.11, FastAPI, SSE-Starlette
 - **Scraping Engine:** Playwright (Chromium)
 - **Machine Learning:** PyTorch, Transformers (IndoBERT)
-- **Frontend:** React, Vite, Tailwind CSS, Recharts
+- **Frontend:** React, Vite, Tailwind CSS
 
 ---
 

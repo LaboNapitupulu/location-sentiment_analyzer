@@ -1,6 +1,6 @@
 # GeoSentiment Analyzer — Frontend
 
-Frontend React, TypeScript, Vite, Tailwind CSS, dan Recharts.
+Frontend React, TypeScript, Vite, dan Tailwind CSS.
 
 ## Development
 

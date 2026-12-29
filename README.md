@@ -4,18 +4,20 @@ Bahasa Indonesia | [English](README.en.md)
 
 Aplikasi web yang membaca ulasan sebuah tempat di Google Maps, menilai sentimennya, lalu merangkum hal yang paling sering dipuji dan dikeluhkan.
 
-![Contoh hasil analisis: pembagian sentimen, kata kunci, dan konflik rating](docs/demo.png)
+![Contoh hasil analisis: kesimpulan, pembagian sentimen, dan kata kunci](docs/demo.png)
 
-**Coba langsung:** buka [location-sentiment-analyzer.vercel.app](https://location-sentiment-analyzer.vercel.app), lalu pilih **See a sample analysis**. Demo ini jalan tanpa backend. Ulasannya karangan, tetapi sentimen, kata kunci, dan terjemahannya keluaran asli model.
+**Coba langsung:** buka [location-sentiment-analyzer.vercel.app](https://location-sentiment-analyzer.vercel.app), lalu pilih **Lihat contoh analisis**. Demo ini jalan tanpa backend. Ulasannya karangan, tetapi sentimen, kata kunci, dan terjemahannya keluaran asli model.
 
 ## Fitur
 
 - **Pengambilan ulasan:** Playwright membaca hingga 100 ulasan dari halaman Google Maps, dengan kemajuan yang tampil langsung.
 - **Sentimen dua jalur:** IndoBERT untuk ulasan berbahasa Indonesia, XLM-R untuk bahasa lain.
+- **Pujian dan keluhan sebagai frasa:** "pelayanan lambat" dan "kopi enak", bukan kata lepas "pelayanan" dan "kopi".
 - **Kata kunci dengan negasi:** "gak ramah" dihitung sebagai `tidak ramah`, bukan `ramah`.
 - **Konflik rating:** menandai ulasan bintang tinggi yang isinya negatif, dan sebaliknya.
 - **Terjemahan lokal:** ulasan pilihan diterjemahkan ke bahasa Inggris tanpa API berbayar.
 - **Pencarian tempat:** memakai Google Places bila kuncinya diisi; jika tidak, Photon/OpenStreetMap.
+- **Dua bahasa:** antarmuka Indonesia, bisa diganti ke Inggris.
 - **Ekspor CSV** yang aman dibuka di Excel.
 
 ## Teknologi
@@ -25,7 +27,7 @@ Aplikasi web yang membaca ulasan sebuah tempat di Google Maps, menilai sentimenn
 | Backend | Python 3.11, FastAPI, SSE |
 | Pengambilan data | Playwright (Chromium) |
 | Model | PyTorch, Transformers |
-| Frontend | React, TypeScript, Vite, Tailwind CSS, Recharts |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
 
 ## Menjalankan di komputer sendiri
 
@@ -103,6 +105,7 @@ frontend/src/
   App.tsx               alur utama halaman
   components/           bagian tampilan
   demo/analysis.json    data demo hasil scripts/build_demo.py
+  i18n.ts               teks antarmuka Indonesia dan Inggris
   types.ts              bentuk data hasil analisis
 ```
 
@@ -130,7 +133,7 @@ Kalau model atau alur analisis berubah, buat ulang data demo dari folder `backen
 
 ## Mengukur akurasi model
 
-1. Analisis beberapa tempat yang beragam, lalu tekan **Export CSV** untuk masing-masing.
+1. Analisis beberapa tempat yang beragam, lalu tekan **Ekspor CSV** untuk masing-masing.
 2. Dari folder `backend`, buat lembar label. Jawaban model sengaja tidak ditampilkan supaya tidak memengaruhi Anda.
 
    ```powershell

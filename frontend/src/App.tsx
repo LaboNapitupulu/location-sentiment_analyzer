@@ -7,10 +7,12 @@ import { DynamicBackground } from './components/DynamicBackground'
 import { SearchBar } from './components/SearchBar'
 import type { PlaceSuggestion } from './components/SearchBar'
 import { PlacePreview, type PlaceDetails } from './components/PlacePreview'
-import { AnalyticsKPIHeader } from './components/AnalyticsKPIHeader'
-import { SentimentChart } from './components/SentimentChart'
+import { KeywordPanel } from './components/KeywordPanel'
+import { ResultSummary } from './components/ResultSummary'
 import { ReviewExplorer } from './components/ReviewExplorer'
 import type { Keyword, ResultData, Review, Stats } from './types'
+import { LanguageContext, TEXT, type Language, type Text } from './i18n'
+import { serverText } from './lib/serverMessages'
 import { cn } from './lib/utils'
 
 
@@ -79,14 +81,8 @@ const API_HEADERS = API_BASE_URL.includes('.ngrok')
   : undefined
 const apiUrl = (path: string) => `${API_BASE_URL}${path}`
 
-type Notice = { title: string; message: string; tone: 'error' | 'info' }
-
-const CONNECTION_LOST: Notice = {
-  title: 'Connection lost',
-  message: 'The connection closed before the analysis finished. Please try again.',
-  tone: 'error',
-}
-
+// Stored as a key, so a message follows the language when it is switched.
+type Notice = { key: keyof Text['notices']; detail?: string }
 // Set by backend/scripts/build_demo.py in frontend/src/demo/analysis.json.
 const SAMPLE_SOURCE = 'Sample data'
 
@@ -97,6 +93,11 @@ function App() {
     if (saved) return saved === 'dark'
     return window.matchMedia('(prefers-color-scheme: dark)').matches
   })
+
+  const [language, setLanguage] = useState<Language>(() => (
+    localStorage.getItem('geosentiment-language') === 'en' ? 'en' : 'id'
+  ))
+  const t = TEXT[language]
 
   const [isLoading, setIsLoading] = useState(false)
   const [statusText, setStatusText] = useState('')
@@ -113,7 +114,7 @@ function App() {
   const [selectedKeyword, setSelectedKeyword] = useState<string | null>(null)
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([])
   const [suggestionsLoading, setSuggestionsLoading] = useState(false)
-  const [suggestionsError, setSuggestionsError] = useState('')
+  const [suggestionsError, setSuggestionsError] = useState<'unavailable' | 'detailsFailed' | null>(null)
   const [suggestionsProvider, setSuggestionsProvider] = useState('')
 
   const abortControllerRef = useRef<AbortController | null>(null)
@@ -128,6 +129,11 @@ function App() {
     document.documentElement.classList.toggle('dark', isDark)
     localStorage.setItem('geosentiment-theme', isDark ? 'dark' : 'light')
   }, [isDark])
+
+  useEffect(() => {
+    document.documentElement.lang = language
+    localStorage.setItem('geosentiment-language', language)
+  }, [language])
 
   useEffect(() => {
     // Earlier versions stored a backend address taken from the page URL, which
@@ -151,7 +157,7 @@ function App() {
   useEffect(() => {
     const query = input.trim()
     placesAbortControllerRef.current?.abort()
-    setSuggestionsError('')
+    setSuggestionsError(null)
     if (isLoading || pickedPlace || query.length < 3 || isMapsUrl(query)) {
       setSuggestions([])
       setSuggestionsLoading(false)
@@ -178,7 +184,7 @@ function App() {
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return
         setSuggestions([])
-        setSuggestionsError('Place search is temporarily unavailable. The review server may be offline.')
+        setSuggestionsError('unavailable')
       } finally {
         if (!controller.signal.aborted) setSuggestionsLoading(false)
       }
@@ -203,7 +209,7 @@ function App() {
     placesAbortControllerRef.current = controller
     setSuggestions([])
     setSuggestionsLoading(true)
-    setSuggestionsError('')
+    setSuggestionsError(null)
     try {
       const params = new URLSearchParams({
         session_token: placesSessionTokenRef.current,
@@ -229,7 +235,7 @@ function App() {
       placesSessionTokenRef.current = crypto.randomUUID()
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
-      setSuggestionsError('Place details could not be loaded. Try pasting its Google Maps link instead.')
+      setSuggestionsError('detailsFailed')
     } finally {
       if (!controller.signal.aborted) setSuggestionsLoading(false)
     }
@@ -260,11 +266,7 @@ function App() {
     closeStream()
     setIsLoading(false)
     setStatusText('')
-    setNotice({
-      title: 'Analysis cancelled',
-      message: 'No results were saved. You can start a new search at any time.',
-      tone: 'info',
-    })
+    setNotice({ key: 'cancelled' })
   }
 
   const startAnalysis = (event?: FormEvent) => {
@@ -276,11 +278,7 @@ function App() {
         void selectSuggestion(suggestions[0])
         return
       }
-      setNotice({
-        title: 'Choose a place first',
-        message: 'Pick one of the suggestions or paste an official Google Maps place link.',
-        tone: 'info',
-      })
+      setNotice({ key: 'choosePlace' })
       setSelectedPlace(null)
       return
     }
@@ -289,7 +287,7 @@ function App() {
     setIsLoading(true)
     setNotice(null)
     setWarnings([])
-    setStatusText('Connecting to Google Maps scraper & NLP server...')
+    setStatusText('')
     setResultData(null)
     setProgress(0)
     setReviewProgress(null)
@@ -312,11 +310,7 @@ function App() {
       signal: abortController.signal
     }).then(async (response) => {
       if (response.status === 429) {
-        fail({
-          title: 'Too many requests',
-          message: 'You have reached the analysis limit. Wait about a minute, then try again.',
-          tone: 'error',
-        })
+        fail({ key: 'rateLimited' })
         return
       }
       if (!response.ok) throw new Error('Network error')
@@ -352,11 +346,7 @@ function App() {
               if (data.place) setSelectedPlace(data.place)
 
               if (data.error) {
-                fail({
-                  title: 'Analysis failed',
-                  message: data.status || 'An error occurred while processing reviews.',
-                  tone: 'error',
-                })
+                fail({ key: 'failed', detail: data.status })
                 closeStream()
                 return
               }
@@ -364,39 +354,24 @@ function App() {
               if (isResultData(data)) {
                 isFinishedRef.current = true
                 setResultData(data)
-                const fallbackCount = data.meta.multilingual_fallback_count ?? 0
-                if (fallbackCount > 0) {
-                  setWarnings((current) => [
-                    ...current,
-                    `${fallbackCount} non-Indonesian reviews were scored by the Indonesian model because the multilingual model is unavailable. Their sentiment may be wrong.`,
-                  ])
-                }
                 setProgress(100)
                 setIsLoading(false)
                 closeStream()
               }
             } catch (error) {
               console.error('Invalid SSE response:', error)
-              fail({
-                title: 'Analysis failed',
-                message: 'The server returned an unreadable response.',
-                tone: 'error',
-              })
+              fail({ key: 'unreadable' })
               closeStream()
             }
           }
         }
       }
-      if (!isFinishedRef.current) fail(CONNECTION_LOST)
+      if (!isFinishedRef.current) fail({ key: 'connectionLost' })
     }).catch((error) => {
       // A cancelled run must not touch the state of the run that replaced it.
       if (abortControllerRef.current !== abortController) return
       if (error.name !== 'AbortError' && !isFinishedRef.current) {
-        fail(receivedData ? CONNECTION_LOST : {
-          title: 'Server unavailable',
-          message: 'The review server cannot be reached. It may be offline or under maintenance. Try again later, or open the sample analysis to see how results look.',
-          tone: 'error',
-        })
+        fail({ key: receivedData ? 'connectionLost' : 'unavailable' })
       }
       closeStream()
     })
@@ -426,29 +401,41 @@ function App() {
       clearResults()
       setResultData(sample)
     } catch {
-      setNotice({
-        title: 'Sample unavailable',
-        message: 'The sample analysis could not be loaded. Reload the page and try again.',
-        tone: 'error',
-      })
+      setNotice({ key: 'sampleUnavailable' })
     }
   }
 
   const isSample = resultData?.meta.source === SAMPLE_SOURCE
+  const isErrorNotice = notice !== null && notice.key !== 'cancelled' && notice.key !== 'choosePlace'
+  const fallbackCount = resultData?.meta.multilingual_fallback_count ?? 0
+  const shownWarnings = [
+    ...warnings.map((warning) => serverText(warning, language)),
+    ...(fallbackCount > 0 ? [t.fallbackWarning(fallbackCount)] : []),
+  ]
 
   return (
+    <LanguageContext value={language}>
     <main className="min-h-screen relative bg-white dark:bg-[#202124] text-[#202124] dark:text-[#e8eaed] flex flex-col items-center pt-16 pb-24 font-sans transition-colors duration-300 selection:bg-[#4285F4]/20 selection:text-[#1a73e8] overflow-x-hidden">
       
       {/* Google Ambient Halo Background */}
       <DynamicBackground />
 
-      {/* Top Navigation Bar: Theme Toggle */}
+      {/* Language and theme */}
       <div className="absolute top-5 right-6 flex items-center gap-2.5 z-50">
+        <button
+          type="button"
+          onClick={() => setLanguage(language === 'id' ? 'en' : 'id')}
+          className="inline-flex h-11 min-w-11 items-center justify-center rounded-full bg-white dark:bg-[#303134] border border-[#dadce0] dark:border-[#5f6368] shadow-sm hover:shadow-md transition-all text-sm font-semibold text-[#3c4043] dark:text-[#e8eaed]"
+          aria-label={t.otherLanguage.label}
+          lang={language === 'id' ? 'en' : 'id'}
+        >
+          {t.otherLanguage.short}
+        </button>
         <button
           type="button"
           onClick={() => setIsDark((value) => !value)}
           className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white dark:bg-[#303134] border border-[#dadce0] dark:border-[#5f6368] shadow-sm hover:shadow-md transition-all text-[#3c4043] dark:text-[#bdc1c6]"
-          aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+          aria-label={isDark ? t.theme.toLight : t.theme.toDark}
         >
           <AnimatePresence mode="wait">
             {isDark ? (
@@ -472,7 +459,7 @@ function App() {
           className="inline-flex items-center gap-2 px-3.5 py-1 mb-5 text-xs font-semibold rounded-full bg-white dark:bg-[#303134] text-[#3c4043] dark:text-[#bdc1c6] border border-[#dadce0] dark:border-[#5f6368] shadow-sm"
         >
           <span className="inline-block w-2 h-2 rounded-full bg-[#34A853] animate-pulse" />
-          Google Maps Review & Sentiment Analytics
+          {t.hero.badge}
         </motion.div>
         
         {/* Authentic Google Multi-Color Headline */}
@@ -492,7 +479,7 @@ function App() {
         </motion.h1>
 
         <p className="text-sm sm:text-base text-[#5f6368] dark:text-[#9aa0a6] max-w-xl mb-7 leading-relaxed font-normal">
-          Real-time Google Maps review extraction, IndoBERT sentiment analytics, and rating anomaly detection.
+          {t.hero.description}
         </p>
 
         <SearchBar 
@@ -504,7 +491,7 @@ function App() {
           cancelAnalysis={cancelAnalysis} 
           suggestions={suggestions}
           suggestionsLoading={suggestionsLoading}
-          suggestionsError={suggestionsError}
+          suggestionsError={suggestionsError ? t.search[suggestionsError] : ''}
           suggestionsProvider={suggestionsProvider}
           selectSuggestion={selectSuggestion}
         />
@@ -515,7 +502,7 @@ function App() {
             onClick={() => void showSample()}
             className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#1a73e8] dark:text-[#8ab4f8] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4285F4]"
           >
-            <FlaskConical className="w-4 h-4" aria-hidden="true" /> See a sample analysis
+            <FlaskConical className="w-4 h-4" aria-hidden="true" /> {t.hero.sample}
           </button>
         )}
 
@@ -539,7 +526,7 @@ function App() {
               <div className="flex items-center justify-between text-xs sm:text-sm mb-2.5">
                 <span className="text-[#202124] dark:text-[#e8eaed] font-bold tracking-tight flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-[#4285F4] animate-ping" />
-                  <span role="status">{statusText || 'Scraping and analyzing reviews...'}</span>
+                  <span role="status">{statusText ? serverText(statusText, language) : t.progress.starting}</span>
                 </span>
                 <span className="font-mono font-bold text-[#1a73e8] dark:text-[#8ab4f8]">{progress}%</span>
               </div>
@@ -547,7 +534,7 @@ function App() {
               <div
                 className="w-full h-2 bg-[#f1f3f4] dark:bg-[#202124] rounded-full overflow-hidden"
                 role="progressbar"
-                aria-label="Analysis progress"
+                aria-label={t.progress.label}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={progress}
@@ -562,17 +549,17 @@ function App() {
 
               <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#5f6368] dark:text-[#9aa0a6]">
                 {reviewProgress && reviewProgress.total > 0 && (
-                  <span>Reviews extracted: {reviewProgress.current} / {reviewProgress.total}</span>
+                  <span>{t.progress.extracted(reviewProgress.current, reviewProgress.total)}</span>
                 )}
                 <span className="flex items-center gap-1">
-                  <Clock3 className="w-3 h-3 text-[#4285F4]" /> {elapsedSeconds}s elapsed
+                  <Clock3 className="w-3 h-3 text-[#4285F4]" /> {t.progress.elapsed(elapsedSeconds)}
                 </span>
-                {estimatedRemaining !== null && <span>ETA: ~{estimatedRemaining}s</span>}
+                {estimatedRemaining !== null && <span>{t.progress.remaining(estimatedRemaining)}</span>}
               </div>
             </motion.div>
           )}
 
-          {warnings.length > 0 && !isLoading && !notice && (
+          {shownWarnings.length > 0 && !isLoading && !notice && (
             <motion.div 
               key="warning"
               initial={{ opacity: 0, y: 10 }}
@@ -580,7 +567,7 @@ function App() {
               exit={{ opacity: 0, y: -10 }}
               className="mt-6 p-4 bg-[#fef7e0] dark:bg-[#3d3215] border border-[#fce8b2] dark:border-[#735817] rounded-2xl text-[#b06000] dark:text-[#fdd663] text-xs sm:text-sm font-medium shadow-sm w-full max-w-lg text-left space-y-2"
             >
-              {warnings.map((warning) => <p key={warning}>{warning}</p>)}
+              {shownWarnings.map((warning) => <p key={warning}>{warning}</p>)}
             </motion.div>
           )}
 
@@ -593,22 +580,22 @@ function App() {
               exit={{ opacity: 0, y: -10 }}
               className={cn(
                 'mt-6 p-4 sm:p-5 border rounded-2xl w-full max-w-xl shadow-md text-left',
-                notice.tone === 'error'
+                isErrorNotice
                   ? 'bg-[#fce8e6] dark:bg-[#3c1c1b] border-[#fad2cf] dark:border-[#5c2b29]'
                   : 'bg-[#e8f0fe] dark:bg-[#303134] border-[#d2e3fc] dark:border-[#5f6368]',
               )}
-              role={notice.tone === 'error' ? 'alert' : 'status'}
+              role={isErrorNotice ? 'alert' : 'status'}
             >
               <div className="flex items-start gap-3">
-                {notice.tone === 'error'
+                {isErrorNotice
                   ? <ShieldAlert className="w-5 h-5 text-[#c5221f] dark:text-[#f28b82] shrink-0 mt-0.5" />
                   : <Info className="w-5 h-5 text-[#1a73e8] dark:text-[#8ab4f8] shrink-0 mt-0.5" />}
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-sm text-[#202124] dark:text-[#e8eaed]">
-                    {notice.title}
+                    {t.notices[notice.key].title}
                   </p>
                   <p className="text-xs text-[#3c4043] dark:text-[#e8eaed] mt-1 leading-relaxed">
-                    {notice.message}
+                    {notice.detail ? serverText(notice.detail, language) : t.notices[notice.key].message}
                   </p>
                 </div>
               </div>
@@ -632,20 +619,20 @@ function App() {
                 role="status"
                 className="mb-6 rounded-2xl border border-[#d2e3fc] dark:border-[#5f6368] bg-[#e8f0fe] dark:bg-[#303134] p-4 text-sm text-[#202124] dark:text-[#e8eaed]"
               >
-                <strong>Sample data.</strong> These are invented reviews of an invented place, not Google Maps content.
-                The sentiment, keywords and translations are real model output, mistakes included.
+                <strong>{t.sample.title}</strong> {t.sample.message}
               </p>
             )}
 
-            <AnalyticsKPIHeader 
-              resultData={resultData} 
-              place={selectedPlace} 
-              onClear={clearResults} 
+            <ResultSummary
+              resultData={resultData}
+              place={selectedPlace}
+              isSample={isSample}
+              onClear={clearResults}
             />
 
             <div className="flex flex-col gap-8">
-              <SentimentChart 
-                resultData={resultData} 
+              <KeywordPanel
+                resultData={resultData}
                 selectedKeyword={selectedKeyword}
                 onSelectKeyword={setSelectedKeyword}
               />
@@ -663,6 +650,7 @@ function App() {
       </AnimatePresence>
 
     </main>
+    </LanguageContext>
   )
 }
 

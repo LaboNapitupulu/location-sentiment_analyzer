@@ -219,8 +219,8 @@ class NLPAnalyzer:
             return []
         if not self.is_ready or self._pipeline is None:
             raise ModelUnavailableError(
-                "Model sentimen belum siap. Periksa koneksi saat pengunduhan model "
-                "atau konfigurasi SENTIMENT_MODEL_ID."
+                "The sentiment model is not ready. Check the connection while the model "
+                "is downloaded, or the SENTIMENT_MODEL_ID setting."
             )
 
         normalized = [str(review).strip() for review in reviews]

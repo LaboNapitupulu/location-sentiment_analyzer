@@ -12,6 +12,7 @@ import {
   ChevronDown
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { formatDecimal, useText, type Language } from '../i18n'
 import { cn } from '../lib/utils'
 import type { Review, Sentiment } from '../types'
 
@@ -25,14 +26,22 @@ type ReviewExplorerProps = {
 
 type TabType = 'All' | Sentiment | 'Anomalies'
 
+const SORT_OPTIONS = ['attention', 'rating_asc', 'rating_desc', 'conf_desc', 'conf_asc'] as const
+type SortOption = typeof SORT_OPTIONS[number]
+
+const ATTENTION_ORDER: Record<Sentiment, number> = { Negative: 1, Neutral: 2, Positive: 3 }
+const getReviewId = (review: Review) => review.review_id ?? `${review.text}-${review.date}`
+
 function renderStars(rating: number | null): string {
   if (rating === null || !Number.isFinite(rating)) return '—'
   const safeRating = Math.max(0, Math.min(5, Math.round(rating)))
   return `${'★'.repeat(safeRating)}${'☆'.repeat(5 - safeRating)}`
 }
 
-function formatReviewDate(value?: string): string {
+// Google Maps is read in Indonesian, so only the English page needs a translation.
+function formatReviewDate(value: string | undefined, language: Language): string {
   if (!value) return ''
+  if (language === 'id') return value
   let date = value.trim()
   const wasEdited = /^diedit\s+/i.test(date)
   date = date.replace(/^diedit\s+/i, '')
@@ -60,10 +69,11 @@ export function ReviewExplorer({
   keywordReviewIds,
   onClearKeyword,
 }: ReviewExplorerProps) {
+  const { t, language } = useText()
   const [activeTab, setActiveTab] = useState<TabType>('All')
   const [searchQuery, setSearchQuery] = useState('')
   const [ratingFilter, setRatingFilter] = useState<number | 'all'>('all')
-  const [sortBy, setSortBy] = useState<'conf_desc' | 'conf_asc' | 'rating_desc' | 'rating_asc'>('conf_desc')
+  const [sortBy, setSortBy] = useState<SortOption>('attention')
   const [visibleCount, setVisibleCount] = useState(10)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [expandedTranslations, setExpandedTranslations] = useState<Record<string, boolean>>({})
@@ -79,7 +89,7 @@ export function ReviewExplorer({
   const anomalyKeySet = useMemo(() => {
     const set = new Set<string>()
     anomalies.forEach((a) => {
-      set.add(a.review_id ?? `${a.text}-${a.date}`)
+      set.add(getReviewId(a))
     })
     return set
   }, [anomalies])
@@ -101,8 +111,7 @@ export function ReviewExplorer({
       .filter((review) => {
         // Tab filter
         if (activeTab === 'Anomalies') {
-          const key = review.review_id ?? `${review.text}-${review.date}`
-          if (!anomalyKeySet.has(key)) return false
+          if (!anomalyKeySet.has(getReviewId(review))) return false
         } else if (activeTab !== 'All' && review.sentiment !== activeTab) {
           return false
         }
@@ -127,10 +136,16 @@ export function ReviewExplorer({
         return true
       })
       .sort((a, b) => {
+        if (sortBy === 'attention') {
+          const order = (review: Review) => (
+            anomalyKeySet.has(getReviewId(review)) ? 0 : ATTENTION_ORDER[review.sentiment]
+          )
+          return order(a) - order(b)
+        }
         if (sortBy === 'conf_desc') return b.confidence - a.confidence
         if (sortBy === 'conf_asc') return a.confidence - b.confidence
         if (sortBy === 'rating_desc') return (b.rating ?? 0) - (a.rating ?? 0)
-        if (sortBy === 'rating_asc') return (a.rating ?? 0) - (b.rating ?? 0)
+        if (sortBy === 'rating_asc') return (a.rating ?? 6) - (b.rating ?? 6)
         return 0
       })
   }, [reviews, activeTab, ratingFilter, keywordReviewIds, searchQuery, sortBy, anomalyKeySet])
@@ -161,11 +176,11 @@ export function ReviewExplorer({
       {/* Header and Sentiment Tabs */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800/80">
         <div>
-          <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Review Explorer
-          </h3>
+          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {t.explorer.title}
+          </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-            Filter, search, and inspect all {reviews.length} analyzed customer reviews
+            {t.reviews(reviews.length)}
           </p>
         </div>
 
@@ -191,10 +206,10 @@ export function ReviewExplorer({
                 )}
               >
                 {tab === 'Positive' && <ThumbsUp className="w-3 h-3 text-emerald-500" />}
-                {tab === 'Neutral' && <Minus className="w-3 h-3 text-amber-500" />}
+                {tab === 'Neutral' && <Minus className="w-3 h-3 text-slate-500" />}
                 {tab === 'Negative' && <ThumbsDown className="w-3 h-3 text-rose-500" />}
                 {tab === 'Anomalies' && <AlertTriangle className="w-3 h-3 text-amber-500" />}
-                <span>{tab}</span>
+                <span>{tab === 'All' ? t.explorer.all : tab === 'Anomalies' ? t.explorer.conflicts : t.sentiment[tab]}</span>
                 <span className={cn(
                   "text-xs px-1.5 rounded-full",
                   isActive
@@ -216,8 +231,8 @@ export function ReviewExplorer({
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            aria-label="Search reviews"
-            placeholder="Search text or author"
+            aria-label={t.explorer.search}
+            placeholder={t.explorer.searchPlaceholder}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value)
@@ -238,27 +253,20 @@ export function ReviewExplorer({
               setVisibleCount(10)
             }}
             className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl min-h-11 px-3 py-2 text-base sm:text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
-            aria-label="Filter by star rating"
+            aria-label={t.explorer.starFilter}
           >
-            <option value="all">All Stars</option>
-            <option value="5">★ 5 Stars</option>
-            <option value="4">★ 4 Stars</option>
-            <option value="3">★ 3 Stars</option>
-            <option value="2">★ 2 Stars</option>
-            <option value="1">★ 1 Star</option>
+            <option value="all">{t.explorer.allStars}</option>
+            {[5, 4, 3, 2, 1].map((count) => <option key={count} value={count}>{t.explorer.stars(count)}</option>)}
           </select>
 
           {/* Sort By */}
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as any)}
+            onChange={(e) => setSortBy(e.target.value as SortOption)}
             className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl min-h-11 px-3 py-2 text-base sm:text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
-            aria-label="Sort reviews"
+            aria-label={t.explorer.sort}
           >
-            <option value="conf_desc">Highest AI Confidence</option>
-            <option value="conf_asc">Lowest AI Confidence</option>
-            <option value="rating_desc">Highest Star Rating</option>
-            <option value="rating_asc">Lowest Star Rating</option>
+            {SORT_OPTIONS.map((option) => <option key={option} value={option}>{t.explorer.sortOptions[option]}</option>)}
           </select>
         </div>
       </div>
@@ -267,11 +275,11 @@ export function ReviewExplorer({
       {selectedKeyword && (
         <div className="mb-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-medium border border-blue-200/60 dark:border-blue-800/50">
           <Filter className="w-3.5 h-3.5" />
-          <span>Filtered by keyword: <strong>"{selectedKeyword}"</strong></span>
+          <span>{t.explorer.filteredBy} <strong>{selectedKeyword}</strong></span>
           <button
             type="button"
             onClick={onClearKeyword}
-            aria-label="Clear keyword filter"
+            aria-label={t.explorer.clearKeyword}
             className="-my-1.5 -mr-3 inline-flex h-11 w-11 lg:h-9 lg:w-9 items-center justify-center text-xs hover:text-blue-900 dark:hover:text-white font-bold"
           >
             ✕
@@ -281,13 +289,13 @@ export function ReviewExplorer({
 
       {/* Results Count Summary */}
       <div role="status" className="text-xs text-slate-600 dark:text-slate-400 mb-4 font-medium">
-        Showing {displayedReviews.length} of {filteredReviews.length} matching reviews
+        {t.explorer.showing(displayedReviews.length, filteredReviews.length)}
       </div>
 
       {/* Reviews List */}
       {displayedReviews.length === 0 ? (
         <div className="py-12 text-center text-slate-600 dark:text-slate-400">
-          <p className="text-sm font-semibold">No reviews match the selected filters.</p>
+          <p className="text-sm font-semibold">{t.explorer.empty}</p>
           <button
             type="button"
             onClick={() => {
@@ -298,13 +306,13 @@ export function ReviewExplorer({
             }}
             className="mt-3 min-h-11 text-xs text-blue-600 dark:text-blue-400 font-semibold hover:underline"
           >
-            Reset all filters
+            {t.explorer.reset}
           </button>
         </div>
       ) : (
         <div className="space-y-3.5">
           {displayedReviews.map((review) => {
-            const reviewId = review.review_id ?? `${review.text}-${review.date}`
+            const reviewId = getReviewId(review)
             const isAnomaly = anomalyKeySet.has(reviewId)
             const isExpanded = expandedTranslations[reviewId] ?? false
             const hasTranslation = Boolean(review.translation_en && review.translation_en !== review.text)
@@ -324,32 +332,32 @@ export function ReviewExplorer({
               >
                 {/* Review Header: Stars, Author, Date, Sentiment & Anomaly Badge */}
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     <span aria-hidden={review.rating !== null} className="text-amber-600 dark:text-amber-500 font-extrabold text-sm sm:text-base tracking-widest">
                       {renderStars(review.rating)}
                     </span>
                     {review.rating !== null && (
                       <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                        {review.rating}.0<span className="sr-only"> out of 5 stars</span>
+                        {formatDecimal(review.rating, language)}<span className="sr-only"> {t.explorer.outOfFive}</span>
                       </span>
                     )}
                     <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      {review.author || 'Google User'}
+                    <span className="whitespace-nowrap text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      {review.author || t.explorer.anonymous}
                     </span>
                     {review.date && (
-                      <span className="text-xs text-slate-600 dark:text-slate-400">
-                        ({formatReviewDate(review.date)})
+                      <span className="whitespace-nowrap text-xs text-slate-600 dark:text-slate-400">
+                        ({formatReviewDate(review.date, language)})
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {/* Anomaly Badge */}
                     {isAnomaly && (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">
                         <AlertTriangle className="w-3 h-3" />
-                        Rating Divergence
+                        {t.explorer.conflictBadge}
                       </span>
                     )}
 
@@ -360,13 +368,13 @@ export function ReviewExplorer({
                         ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' 
                         : review.sentiment === 'Negative'
                         ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-                        : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                        : 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200'
                     )}>
                       {review.sentiment === 'Positive' && <ThumbsUp className="w-3 h-3" />}
                       {review.sentiment === 'Negative' && <ThumbsDown className="w-3 h-3" />}
                       {review.sentiment === 'Neutral' && <Minus className="w-3 h-3" />}
-                      <span>{review.sentiment}</span>
-                      <span className="font-medium">({Math.round(review.confidence * 100)}%)</span>
+                      <span>{t.sentiment[review.sentiment]}</span>
+                      <span className="font-medium" title={t.explorer.confidence(Math.round(review.confidence * 100))}>({Math.round(review.confidence * 100)}%)</span>
                     </span>
 
                     {/* Copy Button */}
@@ -374,8 +382,8 @@ export function ReviewExplorer({
                       type="button"
                       onClick={() => copyReviewText(reviewId, review.text)}
                       className="inline-flex h-11 w-11 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/50 transition-colors"
-                      title="Copy review text"
-                      aria-label="Copy review text"
+                      title={t.explorer.copy}
+                      aria-label={t.explorer.copy}
                     >
                       {copiedId === reviewId ? (
                         <Check className="w-3.5 h-3.5 text-emerald-500" />
@@ -401,7 +409,7 @@ export function ReviewExplorer({
                       className="inline-flex min-h-11 lg:min-h-9 items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                     >
                       <Languages className="w-3.5 h-3.5" />
-                      <span>{isExpanded ? 'Hide English Translation' : 'View English Translation'}</span>
+                      <span>{isExpanded ? t.explorer.hideTranslation : t.explorer.showTranslation}</span>
                       <ChevronDown className={cn("w-3 h-3 transition-transform", isExpanded && "rotate-180")} />
                     </button>
 
@@ -434,7 +442,7 @@ export function ReviewExplorer({
             onClick={() => setVisibleCount((prev) => prev + 10)}
             className="inline-flex items-center gap-2 min-h-11 px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors"
           >
-            Load 10 more reviews ({filteredReviews.length - visibleCount} remaining)
+            {t.explorer.more(filteredReviews.length - visibleCount)}
           </button>
         </div>
       )}

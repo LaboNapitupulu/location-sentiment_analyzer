@@ -372,44 +372,19 @@
   "keyword_groups": {
     "positive": [
       {
-        "text": "kopi",
-        "value": 7,
+        "text": "kopi enak",
+        "value": 6,
         "review_ids": [
           "sample-1",
           "sample-3",
           "sample-10",
-          "sample-12",
           "sample-19",
           "sample-20",
           "sample-23"
         ]
       },
       {
-        "text": "enak",
-        "value": 7,
-        "review_ids": [
-          "sample-1",
-          "sample-3",
-          "sample-10",
-          "sample-17",
-          "sample-19",
-          "sample-20",
-          "sample-23"
-        ]
-      },
-      {
-        "text": "pelayanan",
-        "value": 5,
-        "review_ids": [
-          "sample-1",
-          "sample-6",
-          "sample-15",
-          "sample-17",
-          "sample-19"
-        ]
-      },
-      {
-        "text": "ramah",
+        "text": "pelayanan ramah",
         "value": 5,
         "review_ids": [
           "sample-1",
@@ -420,26 +395,7 @@
         ]
       },
       {
-        "text": "nyaman",
-        "value": 4,
-        "review_ids": [
-          "sample-1",
-          "sample-10",
-          "sample-13",
-          "sample-20"
-        ]
-      },
-      {
-        "text": "suasana",
-        "value": 3,
-        "review_ids": [
-          "sample-3",
-          "sample-10",
-          "sample-20"
-        ]
-      },
-      {
-        "text": "bersih",
+        "text": "tempat bersih",
         "value": 3,
         "review_ids": [
           "sample-6",
@@ -448,26 +404,49 @@
         ]
       },
       {
-        "text": "wifi",
+        "text": "tempat nyaman",
         "value": 2,
         "review_ids": [
           "sample-1",
-          "sample-22"
+          "sample-13"
+        ]
+      },
+      {
+        "text": "suasana tenang",
+        "value": 2,
+        "review_ids": [
+          "sample-3",
+          "sample-20"
+        ]
+      },
+      {
+        "text": "pelayanan cepat",
+        "value": 2,
+        "review_ids": [
+          "sample-6",
+          "sample-17"
+        ]
+      },
+      {
+        "text": "harga terjangkau",
+        "value": 2,
+        "review_ids": [
+          "sample-6",
+          "sample-20"
+        ]
+      },
+      {
+        "text": "kue enak",
+        "value": 2,
+        "review_ids": [
+          "sample-10",
+          "sample-17"
         ]
       }
     ],
     "negative": [
       {
-        "text": "kopi",
-        "value": 3,
-        "review_ids": [
-          "sample-2",
-          "sample-7",
-          "sample-14"
-        ]
-      },
-      {
-        "text": "lambat",
+        "text": "pelayanan lambat",
         "value": 2,
         "review_ids": [
           "sample-2",
@@ -475,49 +454,52 @@
         ]
       },
       {
-        "text": "parkir",
-        "value": 2,
-        "review_ids": [
-          "sample-5",
-          "sample-21"
-        ]
-      },
-      {
-        "text": "datang",
-        "value": 2,
-        "review_ids": [
-          "sample-5",
-          "sample-18"
-        ]
-      },
-      {
-        "text": "harga",
-        "value": 2,
-        "review_ids": [
-          "sample-7",
-          "sample-14"
-        ]
-      },
-      {
-        "text": "pelayan",
-        "value": 2,
-        "review_ids": [
-          "sample-9",
-          "sample-18"
-        ]
-      },
-      {
-        "text": "pelayanan",
+        "text": "pelayanan tidak ramah",
         "value": 1,
         "review_ids": [
           "sample-2"
         ]
       },
       {
-        "text": "pesan",
+        "text": "parkir sempit",
         "value": 1,
         "review_ids": [
-          "sample-2"
+          "sample-5"
+        ]
+      },
+      {
+        "text": "parkir susah",
+        "value": 1,
+        "review_ids": [
+          "sample-5"
+        ]
+      },
+      {
+        "text": "makanan dingin",
+        "value": 1,
+        "review_ids": [
+          "sample-5"
+        ]
+      },
+      {
+        "text": "toilet kotor",
+        "value": 1,
+        "review_ids": [
+          "sample-8"
+        ]
+      },
+      {
+        "text": "toilet bau",
+        "value": 1,
+        "review_ids": [
+          "sample-8"
+        ]
+      },
+      {
+        "text": "meja lengket",
+        "value": 1,
+        "review_ids": [
+          "sample-8"
         ]
       }
     ]

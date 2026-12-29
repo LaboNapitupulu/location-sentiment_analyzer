@@ -17,6 +17,7 @@ from services.analysis import build_statistics, enrich_reviews, find_anomalies
 from services.free_places import autocomplete_free_places, get_free_place_details
 from services.maps_url import InvalidMapsInput, build_scrape_target
 from services.nlp import ModelUnavailableError, nlp_analyzer
+from services.opinions import summarize_opinions
 from services.places import (
     PlacesAPIError,
     autocomplete_places,
@@ -96,11 +97,7 @@ def _event(payload: dict) -> str:
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
 
 
-def _review_keywords(reviews: list[dict], top_n: int = 10) -> list[dict]:
-    keywords = nlp_analyzer.extract_keywords(
-        [str(review["text"]) for review in reviews],
-        top_n=top_n,
-    )
+def _with_review_ids(keywords: list[dict], reviews: list[dict]) -> list[dict]:
     return [
         {
             "text": keyword["text"],
@@ -464,16 +461,9 @@ async def analyze_url(
                     }
                 )
 
-                positive_reviews = [
-                    review
-                    for review in reviews_data
-                    if review["sentiment"] == "Positive"
-                ]
-                negative_reviews = [
-                    review
-                    for review in reviews_data
-                    if review["sentiment"] == "Negative"
-                ]
+                opinions = summarize_opinions(
+                    texts, [review["sentiment"] for review in reviews_data]
+                )
 
                 final_payload = {
                     "status": "Complete",
@@ -482,10 +472,12 @@ async def analyze_url(
                     "stats": build_statistics(reviews_data),
                     "reviews": reviews_data,
                     "anomalies": anomalies,
-                    "keywords": _review_keywords(reviews_data),
+                    "keywords": _with_review_ids(
+                        nlp_analyzer.extract_keywords(texts), reviews_data
+                    ),
                     "keyword_groups": {
-                        "positive": _review_keywords(positive_reviews, top_n=8),
-                        "negative": _review_keywords(negative_reviews, top_n=8),
+                        "positive": _with_review_ids(opinions["positive"], reviews_data),
+                        "negative": _with_review_ids(opinions["negative"], reviews_data),
                     },
                     "meta": {
                         "analyzed_count": len(reviews_data),

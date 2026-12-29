@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { ChartNoAxesColumn, ExternalLink, ImageOff, MapPin, Navigation } from 'lucide-react'
 import { motion } from 'framer-motion'
+import { useText } from '../i18n'
+import { serverText } from '../lib/serverMessages'
 
 export type PlaceDetails = {
   place_id: string
@@ -40,6 +42,7 @@ type PlacePreviewProps = {
 }
 
 export function PlacePreview({ place, onAnalyze }: PlacePreviewProps) {
+  const { t, language } = useText()
   const analyzeRef = useRef<HTMLButtonElement>(null)
   // Picking a suggestion removes the focused option, so focus moves to the next step.
   useEffect(() => analyzeRef.current?.focus(), [place.place_id])
@@ -86,7 +89,7 @@ export function PlacePreview({ place, onAnalyze }: PlacePreviewProps) {
             {showPhoto ? (
               <img
                 src={place.photo_url ?? ''}
-                alt={`Photo of ${place.display_name}`}
+                alt={t.place.photo(place.display_name)}
                 className="absolute inset-0 w-full h-full object-cover"
                 onError={() => setImageFailed(true)}
               />
@@ -94,7 +97,7 @@ export function PlacePreview({ place, onAnalyze }: PlacePreviewProps) {
               <div className="absolute inset-0 w-full h-full bg-blue-50/50 dark:bg-slate-800">
                 <iframe
                   src={mapPreviewUrl}
-                  title={`Map of ${place.display_name}`}
+                  title={t.place.map(place.display_name)}
                   className="absolute inset-0 w-full h-full border-0 opacity-80"
                   loading="lazy"
                   referrerPolicy="no-referrer"
@@ -103,7 +106,7 @@ export function PlacePreview({ place, onAnalyze }: PlacePreviewProps) {
             ) : (
               <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center text-slate-600 dark:text-slate-400">
                 <ImageOff className="w-7 h-7 mb-1.5 opacity-60" />
-                <span className="text-xs font-medium">No photo available</span>
+                <span className="text-xs font-medium">{t.place.noPhoto}</span>
               </div>
             )}
           </div>
@@ -118,7 +121,7 @@ export function PlacePreview({ place, onAnalyze }: PlacePreviewProps) {
                   </h3>
                   {place.primary_type && (
                     <span className="inline-block mt-1 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 border border-blue-200/60 dark:border-blue-800/40 px-2 py-0.5 rounded-md uppercase tracking-wider">
-                      {place.primary_type.replace(/_/g, ' ')}
+                      {serverText(place.primary_type.replace(/_/g, ' '), language)}
                     </span>
                   )}
                 </div>
@@ -129,8 +132,8 @@ export function PlacePreview({ place, onAnalyze }: PlacePreviewProps) {
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex h-11 w-11 -mt-2 -mr-2 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
-                    title={`Open in ${place.map_provider || 'Maps'}`}
-                    aria-label={`Open in ${place.map_provider || 'Maps'}`}
+                    title={t.place.open(place.map_provider || 'Maps')}
+                    aria-label={t.place.open(place.map_provider || 'Maps')}
                   >
                     <ExternalLink className="w-4 h-4" />
                   </a>
@@ -149,7 +152,7 @@ export function PlacePreview({ place, onAnalyze }: PlacePreviewProps) {
                   onClick={onAnalyze}
                   className="mt-4 inline-flex min-h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#1a73e8] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1557b0]"
                 >
-                  <ChartNoAxesColumn className="w-4 h-4" /> Analyze reviews
+                  <ChartNoAxesColumn className="w-4 h-4" /> {t.place.analyze}
                 </button>
               )}
             </div>
@@ -167,7 +170,7 @@ export function PlacePreview({ place, onAnalyze }: PlacePreviewProps) {
 
               {photoCredit && (
                 <span className="break-words min-w-0">
-                  Photo: <CreditLink label={photoCredit.display_name} uri={photoCredit.uri} />
+                  {t.place.photoCredit} <CreditLink label={photoCredit.display_name} uri={photoCredit.uri} />
                   {photoCredit.license && (
                     <> · <CreditLink label={photoCredit.license} uri={photoCredit.license_uri} /></>
                   )}

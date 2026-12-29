@@ -38,6 +38,7 @@ function submit(value: string) {
 }
 
 beforeEach(() => {
+  localStorage.setItem('geosentiment-language', 'en')
   requested = []
   analyze = async () => sse([complete()])
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addListener: vi.fn(), addEventListener: vi.fn() })
@@ -236,6 +237,55 @@ test('the sample analysis works without a backend and is labelled as sample data
   submit(MAPS_URL)
   await screen.findByText('Showing 1 of 1 matching reviews')
   expect(screen.queryByText(/invented reviews of an invented place/i)).toBeNull()
+})
+
+test('the page is in Indonesian until English is chosen', async () => {
+  localStorage.removeItem('geosentiment-language')
+  analyze = async () => sse([{ status: 'Google Maps did not return any reviews that could be analyzed.', error: true }])
+  render(<App />)
+  expect(document.documentElement.lang).toBe('id')
+  fireEvent.change(screen.getByRole('combobox', { name: /tautan google maps/i }), { target: { value: MAPS_URL } })
+  fireEvent.click(screen.getByRole('button', { name: 'Analisis' }))
+  await screen.findByText('Analisis gagal')
+  screen.getByText('Google Maps tidak memberikan ulasan yang bisa dianalisis.')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Switch to English' }))
+  screen.getByText('Analysis failed')
+  screen.getByText('Google Maps did not return any reviews that could be analyzed.')
+  expect(document.documentElement.lang).toBe('en')
+  expect(localStorage.getItem('geosentiment-language')).toBe('en')
+})
+
+test('results start with a conclusion and the reviews that need attention', async () => {
+  const review = (id: string, sentiment: string, rating: number) => (
+    { review_id: id, text: `Ulasan ${id}`, rating, sentiment, confidence: 0.9 }
+  )
+  const reviews = [
+    review('puas', 'Positive', 5), review('biasa', 'Neutral', 3),
+    review('kecewa', 'Negative', 1), review('janggal', 'Negative', 5),
+  ]
+  analyze = async () => sse([{
+    ...complete({ analyzed_count: 4 }),
+    stats: { Positive: 1, Neutral: 1, Negative: 2 },
+    reviews,
+    anomalies: [reviews[3]],
+    keyword_groups: {
+      positive: [{ text: 'kopi enak', value: 1, review_ids: ['puas'] }],
+      negative: [
+        { text: 'pelayanan lambat', value: 2, review_ids: ['kecewa', 'janggal'] },
+        { text: 'parkir susah', value: 2, review_ids: ['kecewa', 'janggal'] },
+      ],
+    },
+  }])
+  render(<App />)
+  submit(MAPS_URL)
+
+  await screen.findByRole('heading', { name: 'Opinions are divided' })
+  screen.getByText('25% of the reviews are positive and 50% are negative.')
+  screen.getByText('Main complaints: pelayanan lambat and parkir susah.')
+  expect(screen.queryByText(/Most praised/)).toBeNull()
+  const order = screen.getAllByRole('article').map((article) => article.textContent?.match(/Ulasan (\w+)/)?.[1])
+  expect(order).toEqual(['janggal', 'kecewa', 'biasa', 'puas'])
 })
 
 test('an unreachable server points to the sample analysis', async () => {

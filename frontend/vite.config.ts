@@ -23,9 +23,6 @@ export default defineConfig({
           if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) {
             return 'vendor-react'
           }
-          if (id.includes('node_modules/recharts/')) {
-            return 'vendor-charts'
-          }
           if (id.includes('node_modules/framer-motion/')) {
             return 'vendor-motion'
           }

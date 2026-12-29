@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { MapPin, LoaderCircle, Search, X, Compass } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useText } from '../i18n'
 import { cn } from '../lib/utils'
 
 export type PlaceSuggestion = {
@@ -48,16 +49,20 @@ export function SearchBar({
   suggestionsProvider,
   selectSuggestion,
 }: SearchBarProps) {
+  const { t } = useText()
   const [selectedIndex, setSelectedIndex] = useState<number>(-1)
   const [dismissed, setDismissed] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
 
-  // Reset keyboard highlight on new suggestions
-  useEffect(() => {
+  // New suggestions start without a highlight. Resetting during render instead of
+  // in an effect keeps a key pressed right after they appear from being undone.
+  const [shownSuggestions, setShownSuggestions] = useState(suggestions)
+  if (shownSuggestions !== suggestions) {
+    setShownSuggestions(suggestions)
     setSelectedIndex(-1)
     setDismissed(false)
-  }, [suggestions])
+  }
 
   useEffect(() => {
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' })
@@ -102,7 +107,7 @@ export function SearchBar({
     <div className="w-full relative z-20 max-w-2xl mx-auto">
       <form onSubmit={startAnalysis} className="relative">
         <label htmlFor="location-input" className="sr-only">
-          Google Maps link or venue name
+          {t.search.label}
         </label>
 
         {/* Google Signature Rounded-Full Search Bar */}
@@ -127,7 +132,7 @@ export function SearchBar({
             id="location-input"
             type="text"
             role="combobox"
-            placeholder="Place name or Maps link"
+            placeholder={t.search.placeholder}
             className="flex-1 min-w-0 bg-transparent text-[#202124] dark:text-[#e8eaed] placeholder:text-[#5f6368] dark:placeholder:text-[#9aa0a6] min-h-11 text-base outline-none focus-visible:ring-0 focus-visible:ring-offset-0 disabled:opacity-50 font-normal"
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -146,7 +151,7 @@ export function SearchBar({
               type="button"
               onClick={handleClear}
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#5f6368] dark:text-[#9aa0a6] hover:text-[#202124] dark:hover:text-[#e8eaed] hover:bg-[#f1f3f4] dark:hover:bg-[#3c4043] transition-colors"
-              aria-label="Clear search input"
+              aria-label={t.search.clear}
             >
               <X className="w-4 h-4" />
             </button>
@@ -161,7 +166,7 @@ export function SearchBar({
               onClick={cancelAnalysis}
               className="inline-flex items-center gap-1.5 min-h-11 px-4 py-2 rounded-full bg-[#fce8e6] dark:bg-[#5c2b29] text-[#c5221f] dark:text-[#f28b82] text-xs font-semibold hover:bg-[#fad2cf] transition-colors"
             >
-              <X className="w-3.5 h-3.5" /> Cancel
+              <X className="w-3.5 h-3.5" /> {t.search.cancel}
             </button>
           ) : (
             <button
@@ -171,7 +176,7 @@ export function SearchBar({
               className="inline-flex items-center gap-1.5 min-h-11 px-4 sm:px-5 py-2 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] disabled:opacity-40 disabled:hover:bg-[#1a73e8] text-white text-xs sm:text-sm font-semibold shadow-sm transition-all active:scale-[0.98]"
             >
               <Search className="w-4 h-4" />
-              <span>{isReady ? 'Analyze' : 'Search'}</span>
+              <span>{isReady ? t.search.analyze : t.search.search}</span>
             </button>
           )}
         </div>
@@ -189,7 +194,7 @@ export function SearchBar({
               {suggestionsLoading && (
                 <div className="flex items-center gap-2.5 px-4 py-3.5 text-xs sm:text-sm text-[#5f6368] dark:text-[#9aa0a6]">
                   <LoaderCircle className="h-4 w-4 animate-spin text-[#4285F4]" />
-                  <span>Searching places…</span>
+                  <span>{t.search.searching}</span>
                 </div>
               )}
 
@@ -204,7 +209,7 @@ export function SearchBar({
                   ref={listRef}
                   id="place-suggestions"
                   role="listbox"
-                  aria-label="Place suggestions"
+                  aria-label={t.search.suggestions}
                   className="divide-y divide-[#f1f3f4] dark:divide-[#3c4043] py-1"
                 >
                   {suggestions.map((suggestion, index) => {
@@ -258,14 +263,14 @@ export function SearchBar({
       </form>
 
       <p role="status" className="sr-only">
-        {isLoading ? '' : suggestionsError || (isOpen ? `${suggestions.length} places found. Use the arrow keys to choose one.` : '')}
+        {isLoading ? '' : suggestionsError || (isOpen ? t.search.found(suggestions.length) : '')}
       </p>
 
       {/* Quick Demo Place Presets - Google style pill chips */}
       {!isLoading && (
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2 px-1">
           <span className="text-xs font-medium text-[#5f6368] dark:text-[#9aa0a6] flex items-center mr-1">
-            <Compass className="w-3.5 h-3.5 mr-1 text-[#4285F4]" /> Quick test:
+            <Compass className="w-3.5 h-3.5 mr-1 text-[#4285F4]" /> {t.search.presets}
           </span>
           {DEMO_PRESETS.map((preset) => (
             <button
