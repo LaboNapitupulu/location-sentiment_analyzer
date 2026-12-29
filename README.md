@@ -128,6 +128,24 @@ Kalau model atau alur analisis berubah, buat ulang data demo dari folder `backen
 .\.venv\Scripts\python.exe -m scripts.build_demo
 ```
 
+## Mengukur akurasi model
+
+1. Analisis beberapa tempat yang beragam, lalu tekan **Export CSV** untuk masing-masing.
+2. Dari folder `backend`, buat lembar label. Jawaban model sengaja tidak ditampilkan supaya tidak memengaruhi Anda.
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m scripts.evaluate prepare "$HOME\Downloads\sentiment_*.csv"
+   ```
+
+3. Buka `backend/evaluation/labels.csv` di Excel. Isi kolom `label` dengan `positif`, `netral`, atau `negatif` berdasarkan isi teksnya, lalu simpan tetap sebagai CSV.
+4. Hitung hasilnya:
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m scripts.evaluate score
+   ```
+
+Usahakan minimal 100 ulasan dan 20 per kelas. Hasilnya mencakup akurasi dengan rentang 95%, macro F1, angka per kelas dan per model, serta `mistakes.csv` berisi ulasan yang meleset. Folder `backend/evaluation` tidak ikut masuk ke Git karena berisi ulasan orang sungguhan.
+
 ## Deployment
 
 Frontend tayang di Vercel. Backend berjalan di komputer lokal karena memuat model dan Chromium, lalu dibuka lewat ngrok (`ngrok http 8001`). Isi alamat ngrok sebagai `VITE_API_BASE_URL` di Vercel, dan tambahkan alamat frontend ke `CORS_ORIGINS`.
@@ -136,7 +154,7 @@ Antrean dan pembatas permintaan disimpan di memori, jadi rancangan ini hanya coc
 
 ## Batasan
 
-- **Akurasi belum diukur.** Model belum diuji pada kumpulan ulasan berlabel. Ulasan netral, sarkastis, dan campuran paling mungkin salah dinilai.
+- **Akurasi belum diukur.** Model belum diuji pada kumpulan ulasan berlabel; lihat [cara mengukurnya](#mengukur-akurasi-model). Ulasan netral, sarkastis, dan campuran paling mungkin salah dinilai.
 - **Rata-rata bintang hanya dari ulasan yang terbaca,** jadi bisa berbeda dari angka di Google Maps.
 - **Terjemahan bisa keliru,** terutama untuk bahasa gaul, dan hanya mencakup ulasan pilihan.
 - **Pengambilan ulasan bergantung pada susunan halaman Google** dan bisa berhenti bekerja saat susunannya berubah.

@@ -36,3 +36,6 @@ backend/debug/
 .DS_Store
 Thumbs.db
 *.log
+
+# Labelled reviews contain text written by real people
+backend/evaluation/

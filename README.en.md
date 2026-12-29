@@ -165,7 +165,7 @@ This architecture keeps the heavy backend local, but tunnel URLs are temporary a
 
 ## Limitations
 
-- **Accuracy is not measured.** The models have not been evaluated on a labelled set of Google Maps reviews. Neutral, sarcastic and mixed reviews are the most likely to be wrong.
+- **Accuracy is not measured.** The models have not been evaluated on a labelled set of Google Maps reviews. To measure them, export a few analyses as CSV and run `python -m scripts.evaluate prepare <files>` from `backend`, fill in the label column, then run `python -m scripts.evaluate score`. Neutral, sarcastic and mixed reviews are the most likely to be wrong.
 - **Averages cover only the reviews that were read.** They can differ from the rating shown on Google Maps.
 - **Translations can be wrong,** especially for slang, and only featured reviews are translated.
 - **Scraping depends on Google's page markup** and can break when it changes.
