@@ -29,6 +29,7 @@ To look around without a backend, open the [live site](https://location-sentimen
 - **On-the-fly Translation:** Employs a local translation model (`Helsinki-NLP/opus-mt-id-en`) to translate featured Indonesian reviews into English without relying on paid APIs.
 - **Place Search:** Autocomplete is powered by Google Places when configured, with a Photon/OpenStreetMap fallback.
 - **Praise and Complaints as Phrases:** Reports "pelayanan lambat" (slow service) instead of the bare word "pelayanan" (service).
+- **Highlighted Reviews:** Praise is marked green and complaints orange in the review text, so the reasons behind the conclusion are visible.
 - **Two Languages:** The interface is in Indonesian and can be switched to English.
 - **Anomaly Detection & Keyword Extraction:** Detects high-confidence rating/text conflicts and preserves negation phrases such as `tidak ramah` in keywords.
 - **Live Event Streaming (SSE):** The backend streams extraction and analysis progress to the frontend in real-time via Server-Sent Events.

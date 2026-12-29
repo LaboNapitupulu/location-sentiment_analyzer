@@ -1,6 +1,6 @@
 import unittest
 
-from services.opinions import find_opinions, summarize_opinions
+from services.opinions import find_opinions, highlight_opinions, summarize_opinions
 
 
 class OpinionTests(unittest.TestCase):
@@ -46,6 +46,25 @@ class OpinionTests(unittest.TestCase):
 
     def test_a_neutral_review_has_no_opinions(self) -> None:
         self.assert_opinions("Saya datang hari Minggu, pesan dua kopi", {})
+
+    def test_highlights_cover_the_words_of_the_reviewer(self) -> None:
+        cases = {
+            "Pelayanannya ramah, kopinya enak.": ["Pelayanannya ramah", "kopinya enak"],
+            "Kasirnya juga gak ramah": ["Kasirnya juga gak ramah"],
+            "Tempatnya bersih dan nyaman": ["Tempatnya bersih", "nyaman"],
+            "The staff isn't friendly, friendly waiter": ["staff isn't friendly", "friendly waiter"],
+            "Tidak ada parkir": ["Tidak ada parkir"],
+            "Pesan dua kopi": [],
+        }
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                found = [text[item["start"]:item["end"]] for item in highlight_opinions(text)]
+                self.assertEqual(found, expected)
+
+    def test_highlight_positions_match_javascript_strings(self) -> None:
+        text = "\U0001f60d\U0001f60d Kopi enak"
+        (item,) = highlight_opinions(text)
+        self.assertEqual(item, {"start": 5, "end": 14, "sentiment": "positive"})
 
     def test_a_phrase_is_counted_once_per_review(self) -> None:
         summary = summarize_opinions(

@@ -13,6 +13,7 @@ Aplikasi web yang membaca ulasan sebuah tempat di Google Maps, menilai sentimenn
 - **Pengambilan ulasan:** Playwright membaca hingga 100 ulasan dari halaman Google Maps, dengan kemajuan yang tampil langsung.
 - **Sentimen dua jalur:** IndoBERT untuk ulasan berbahasa Indonesia, XLM-R untuk bahasa lain.
 - **Pujian dan keluhan sebagai frasa:** "pelayanan lambat" dan "kopi enak", bukan kata lepas "pelayanan" dan "kopi".
+- **Stabilo di isi ulasan:** frasa pujian ditandai hijau dan keluhan oranye, jadi alasan di balik kesimpulan terlihat.
 - **Kata kunci dengan negasi:** "gak ramah" dihitung sebagai `tidak ramah`, bukan `ramah`.
 - **Konflik rating:** menandai ulasan bintang tinggi yang isinya negatif, dan sebaliknya.
 - **Terjemahan lokal:** ulasan pilihan diterjemahkan ke bahasa Inggris tanpa API berbayar.

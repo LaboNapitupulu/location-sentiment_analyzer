@@ -1,5 +1,10 @@
 export type Sentiment = 'Positive' | 'Negative' | 'Neutral'
 
+export type Tone = 'positive' | 'negative' | 'neutral'
+
+/** Position of a phrase in the review text. */
+export type Highlight = { start: number; end: number; sentiment: 'positive' | 'negative' }
+
 export type Review = {
   review_id?: string
   text: string
@@ -9,6 +14,7 @@ export type Review = {
   author?: string
   date?: string
   translation_en?: string
+  highlights?: Highlight[]
 }
 
 export type Stats = Record<Sentiment, number>

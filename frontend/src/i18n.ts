@@ -1,17 +1,17 @@
 import { createContext, useContext } from 'react'
+import type { Sentence } from './lib/highlights'
 
 export type Language = 'id' | 'en'
-
-const list = (items: string[], and: string) => (
-  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${and} ${items[items.length - 1]}`
-)
 
 const en = {
   theme: { toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
   otherLanguage: { short: 'ID', label: 'Ganti ke Bahasa Indonesia' },
   hero: {
-    badge: 'Google Maps review sentiment',
-    description: 'See what visitors praise, what they complain about, and which reviews contradict their own star rating.',
+    title: [
+      'What do visitors ', { text: 'praise', tone: 'positive' }, ', and what do they ',
+      { text: 'complain about', tone: 'negative' }, '?',
+    ] as Sentence,
+    description: 'Search for a place on Google Maps and read the conclusion of its reviews, including the ones that contradict their own star rating.',
     sample: 'See a sample analysis',
   },
   search: {
@@ -31,7 +31,6 @@ const en = {
   place: {
     photo: (name: string) => `Photo of ${name}`,
     map: (name: string) => `Map of ${name}`,
-    noPhoto: 'No photo available',
     open: (provider: string) => `Open in ${provider}`,
     analyze: 'Analyze reviews',
     photoCredit: 'Photo:',
@@ -72,16 +71,12 @@ const en = {
       neutral: 'Most reviews are neutral',
       mixed: 'Opinions are divided',
     },
-    shares: (positive: number, negative: number) => `${positive}% of the reviews are positive and ${negative}% are negative.`,
-    praise: (items: string[]) => `Most praised: ${list(items, 'and')}.`,
-    complaints: (items: string[]) => `Main complaints: ${list(items, 'and')}.`,
-    noComplaints: 'No recurring complaints were found.',
+    and: 'and',
+    but: 'but some say',
+    source: (count: number, venue: string) => `What ${count} ${count === 1 ? 'reviewer says' : 'reviewers say'} about ${venue}`,
     split: 'Sentiment split',
-    rating: 'Average rating',
-    outOfFive: 'out of 5',
-    ratedBy: (count: number) => `from ${count} ${count === 1 ? 'rating' : 'ratings'}`,
-    conflicts: 'Stars do not match the text',
-    conflictsHint: 'for example five stars with a complaint',
+    rating: (average: string) => `The average rating is ${average} out of 5 stars.`,
+    conflicts: (count: number) => `${count} ${count === 1 ? 'review has' : 'reviews have'} stars that do not match the text.`,
     model: 'Sentiment model:',
     translated: (count: number) => `${count} reviews translated`,
     copy: 'Copy summary',
@@ -91,16 +86,16 @@ const en = {
     clearHint: 'Clear current results',
   },
   keywords: {
-    title: 'What reviewers talk about',
+    title: 'Praise and complaints',
     hint: 'Choose a word to see the reviews it comes from.',
-    praise: 'Praise',
-    complaints: 'Complaints',
+    praise: 'Praised',
+    complaints: 'Complained about',
     topics: 'Frequent words',
     none: 'None found',
     clearFilter: (keyword: string) => `Clear filter (${keyword})`,
   },
   explorer: {
-    title: 'Reviews',
+    title: 'Read the reviews',
     all: 'All',
     conflicts: 'Star mismatch',
     search: 'Search reviews',
@@ -123,7 +118,8 @@ const en = {
     reset: 'Reset all filters',
     outOfFive: 'out of 5 stars',
     anonymous: 'Google user',
-    conflictBadge: 'Stars do not match',
+    conflict: { Positive: 'the text is praise', Neutral: 'the text is neutral', Negative: 'the text is a complaint' },
+    butText: 'but',
     confidence: (percent: number) => `Model confidence ${percent}%`,
     copy: 'Copy review text',
     showTranslation: 'Show English translation',
@@ -138,8 +134,11 @@ const id: Text = {
   theme: { toLight: 'Ganti ke mode terang', toDark: 'Ganti ke mode gelap' },
   otherLanguage: { short: 'EN', label: 'Switch to English' },
   hero: {
-    badge: 'Sentimen ulasan Google Maps',
-    description: 'Lihat apa yang dipuji pengunjung, apa yang dikeluhkan, dan ulasan mana yang isinya tidak cocok dengan bintangnya.',
+    title: [
+      'Apa yang ', { text: 'dipuji', tone: 'positive' }, ' dan ',
+      { text: 'dikeluhkan', tone: 'negative' }, ' pengunjung?',
+    ],
+    description: 'Cari tempat di Google Maps, lalu baca kesimpulan ulasannya, termasuk ulasan yang isinya tidak cocok dengan bintangnya.',
     sample: 'Lihat contoh analisis',
   },
   search: {
@@ -159,7 +158,6 @@ const id: Text = {
   place: {
     photo: (name) => `Foto ${name}`,
     map: (name) => `Peta ${name}`,
-    noPhoto: 'Tidak ada foto',
     open: (provider) => `Buka di ${provider}`,
     analyze: 'Analisis ulasan',
     photoCredit: 'Foto:',
@@ -200,16 +198,12 @@ const id: Text = {
       neutral: 'Kebanyakan ulasan netral',
       mixed: 'Pendapat pengulas terbelah',
     },
-    shares: (positive, negative) => `${positive}% ulasan positif dan ${negative}% negatif.`,
-    praise: (items) => `Paling dipuji: ${list(items, 'dan')}.`,
-    complaints: (items) => `Keluhan utama: ${list(items, 'dan')}.`,
-    noComplaints: 'Tidak ada keluhan yang berulang.',
+    and: 'dan',
+    but: 'tapi ada yang bilang',
+    source: (count, venue) => `Kata ${count} pengulas tentang ${venue}`,
     split: 'Pembagian sentimen',
-    rating: 'Rata-rata bintang',
-    outOfFive: 'dari 5',
-    ratedBy: (count) => `dari ${count} penilaian`,
-    conflicts: 'Bintang tidak cocok dengan isi',
-    conflictsHint: 'misalnya bintang lima tetapi berisi keluhan',
+    rating: (average) => `Rata-rata ${average} dari 5 bintang.`,
+    conflicts: (count) => `${count} ulasan bintangnya tidak cocok dengan isinya.`,
     model: 'Model sentimen:',
     translated: (count) => `${count} ulasan diterjemahkan`,
     copy: 'Salin ringkasan',
@@ -219,16 +213,16 @@ const id: Text = {
     clearHint: 'Hapus hasil dari layar',
   },
   keywords: {
-    title: 'Yang dibicarakan pengulas',
+    title: 'Pujian dan keluhan',
     hint: 'Pilih kata untuk melihat ulasan asalnya.',
-    praise: 'Pujian',
-    complaints: 'Keluhan',
+    praise: 'Yang dipuji',
+    complaints: 'Yang dikeluhkan',
     topics: 'Kata yang sering muncul',
     none: 'Tidak ditemukan',
     clearFilter: (keyword) => `Hapus filter (${keyword})`,
   },
   explorer: {
-    title: 'Daftar ulasan',
+    title: 'Baca ulasannya',
     all: 'Semua',
     conflicts: 'Bintang tak cocok',
     search: 'Cari di ulasan',
@@ -251,7 +245,8 @@ const id: Text = {
     reset: 'Hapus semua filter',
     outOfFive: 'dari 5 bintang',
     anonymous: 'Pengguna Google',
-    conflictBadge: 'Bintang tidak cocok',
+    conflict: { Positive: 'isinya pujian', Neutral: 'isinya netral', Negative: 'isinya keluhan' },
+    butText: 'tetapi',
     confidence: (percent) => `Keyakinan model ${percent}%`,
     copy: 'Salin isi ulasan',
     showTranslation: 'Lihat terjemahan Inggris',

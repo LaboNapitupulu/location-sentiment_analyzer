@@ -6,7 +6,7 @@ reviewer meant, and the opinion word decides whether it is praise.
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from typing import Any
 
 from services.nlp import _NEGATIONS, NLPAnalyzer
@@ -92,6 +92,9 @@ _IGNORED_PAIRS = {
     *((food, "panas") for food in _FOOD),
 }
 _CLAUSE_END = re.compile(r"[.,;:!?\n()]+")
+_APOSTROPHES = ("'", "\u2019")
+# "isn't" is read as "is" and "n't".
+_WORD = re.compile(r"n['\u2019]t\b|[^\W\d_]+?(?=n['\u2019]t\b)|[^\W\d_]+", re.IGNORECASE)
 _NEGATION_REACH = 2
 _ASPECT_REACH = 5
 # Below this many phrases, single words fill the list.
@@ -113,20 +116,30 @@ def _polarity(word: str, aspect: str | None) -> str | None:
     return polarity if aspect in aspects else None
 
 
-def find_opinions(text: str) -> dict[str, str]:
-    """Return the phrases in one review, each marked "positive" or "negative"."""
-    found: dict[str, str] = {}
-    normalized = re.sub(r"n['\u2019]t\b", " not", text.lower())
-    for clause in _CLAUSE_END.split(normalized):
-        words = [_normalize(word) for word in re.findall(r"[^\W\d_]+", clause)]
+def _scan(text: str) -> Iterator[tuple[str, str, int, int]]:
+    """Yield each phrase with its polarity and its start and end in the text."""
+    clause_start = 0
+    for end in [*_CLAUSE_END.finditer(text), None]:
+        clause_end = end.start() if end else len(text)
+        tokens = list(_WORD.finditer(text, clause_start, clause_end))
+        clause_start = end.end() if end else clause_end
+        words = [
+            "not" if token[0][1:2] in _APOSTROPHES else _normalize(token[0].lower())
+            for token in tokens
+        ]
         aspect: str | None = None
         aspect_at = 0
+        marked_to = -1
         for position, word in enumerate(words):
             before = words[max(0, position - _NEGATION_REACH) : position]
             if word in _ASPECTS:
                 aspect, aspect_at = _ASPECTS[word], position
                 if len(before) == 2 and before[0] in _NEGATIONS and before[1] == "ada":
-                    found[f"tidak ada {aspect}"] = "negative"
+                    marked_to = position
+                    yield (
+                        f"tidak ada {aspect}", "negative",
+                        tokens[position - 2].start(), tokens[position].end(),
+                    )
                 continue
 
             # English puts the opinion first: "friendly staff".
@@ -140,21 +153,52 @@ def find_opinions(text: str) -> dict[str, str]:
             polarity = _polarity(word, subject)
             if polarity is None or (subject, word) in _IGNORED_PAIRS:
                 continue
+            first = last = position
             opinion = word
-            negation = next((_NEGATIONS[item] for item in reversed(before) if item in _NEGATIONS), None)
-            if negation:
-                opinion = f"{negation} {word}"
+            negated_at = next(
+                (index for index in range(position - 1, position - len(before) - 1, -1)
+                 if words[index] in _NEGATIONS),
+                None,
+            )
+            if negated_at is not None:
+                first = negated_at
+                opinion = f"{_NEGATIONS[words[negated_at]]} {word}"
                 polarity = "negative" if polarity == "positive" else "positive"
             if subject is None:
                 phrase = opinion
             elif opinion_first:
+                last = position + 1
                 # Keep the reviewer's own noun, so English phrases stay English.
                 phrase = f"{opinion} {following}"
             else:
+                # A second opinion about the same aspect is marked on its own.
+                if aspect_at > marked_to:
+                    first = min(first, aspect_at)
                 noun = words[aspect_at] if word in _ENGLISH else subject
                 phrase = f"{noun} {opinion}"
-            found.setdefault(phrase, polarity)
+            first = min(max(first, marked_to + 1), position)
+            marked_to = last
+            yield phrase, polarity, tokens[first].start(), tokens[last].end()
+
+
+def find_opinions(text: str) -> dict[str, str]:
+    """Return the phrases in one review, each marked "positive" or "negative"."""
+    found: dict[str, str] = {}
+    for phrase, polarity, _, _ in _scan(text):
+        found.setdefault(phrase, polarity)
     return found
+
+
+def highlight_opinions(text: str) -> list[dict[str, Any]]:
+    """Return where the phrases are, counted as JavaScript counts string positions."""
+
+    def position(index: int) -> int:
+        return len(text[:index].encode("utf-16-le", "surrogatepass")) // 2
+
+    return [
+        {"start": position(start), "end": position(end), "sentiment": polarity}
+        for _, polarity, start, end in _scan(text)
+    ]
 
 
 def summarize_opinions(

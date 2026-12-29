@@ -3,22 +3,109 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --ground: #ffffff;
+    --panel: #f2f2fa;
+    --ink: #1f1a4d;
+    --muted: #565182;
+    --line: #8f8bb5;
+    --rule: #dcdbea;
+    --accent: #3b2fc9;
+    --on-accent: #ffffff;
+    color-scheme: light;
+  }
+
+  .dark {
+    --ground: #15122e;
+    --panel: #221e45;
+    --ink: #f1f0fb;
+    --muted: #b7b3da;
+    --line: #7f7ab0;
+    --rule: #3a3565;
+    --accent: #b5adff;
+    --on-accent: #15122e;
+    color-scheme: dark;
+  }
+
   html {
     scroll-behavior: smooth;
-    color-scheme: light dark;
   }
 
   body {
-    @apply bg-[#ffffff] text-[#202124] font-sans antialiased selection:bg-[#4285F4]/20 selection:text-[#1a73e8];
+    @apply bg-ground text-ink font-sans antialiased;
   }
 
-  .dark body {
-    @apply bg-[#202124] text-[#e8eaed] selection:bg-[#4285F4]/30 selection:text-[#8ab4f8];
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-bold;
+    letter-spacing: -0.025em;
   }
 
-  /* Google-style accessible focus rings */
   :focus-visible {
-    @apply outline-none ring-2 ring-[#1a73e8] dark:ring-[#8ab4f8] ring-offset-2 ring-offset-white dark:ring-offset-[#202124];
+    @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-ground;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line px-4 font-semibold transition-colors hover:bg-panel;
+  }
+
+  .btn-primary {
+    @apply border-accent bg-accent text-on-accent hover:bg-accent hover:opacity-90;
+  }
+
+  .field {
+    @apply min-h-11 rounded-full border border-line bg-ground px-4 text-ink placeholder:text-muted;
+  }
+
+  .link {
+    @apply inline-flex min-h-11 items-center gap-1.5 font-semibold text-accent underline-offset-4 hover:underline;
+  }
+
+  /* Highlighter: green is always praise, orange is always a complaint. The ink on
+     it stays dark in both themes, as on paper. */
+  .mark {
+    @apply rounded bg-transparent text-[#1f1a4d];
+    padding: 0.08em 0.2em;
+    margin: 0 -0.06em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .mark-positive {
+    @apply bg-praise;
+  }
+
+  .mark-negative {
+    @apply bg-complaint;
+  }
+
+  .mark-neutral {
+    @apply bg-neutral-mark;
+  }
+
+  .headline {
+    font-size: clamp(2.375rem, 6.4vw, 5rem);
+    line-height: 1.16;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  /* Large type: a stroke lower than the line, so that lines do not cover each other. */
+  .headline .mark {
+    padding: 0 0.12em;
+    border-radius: 0;
+    background: linear-gradient(var(--stroke), var(--stroke)) 0 55% / 100% 84% no-repeat;
+  }
+
+  .headline .mark-positive {
+    --stroke: theme('colors.praise');
+  }
+
+  .headline .mark-negative {
+    --stroke: theme('colors.complaint');
   }
 }
 
@@ -34,18 +121,4 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  @apply bg-[#dadce0] dark:bg-[#5f6368] rounded-full hover:bg-[#bdc1c6] dark:hover:bg-[#80868b] transition-colors;
 }

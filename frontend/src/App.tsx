@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Clock3, FlaskConical, Info, ShieldAlert, Sun, Moon } from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { Moon, Sun } from 'lucide-react'
 
-import { DynamicBackground } from './components/DynamicBackground'
+import { Mark, Marked } from './components/Highlight'
 import { SearchBar } from './components/SearchBar'
 import type { PlaceSuggestion } from './components/SearchBar'
 import { PlacePreview, type PlaceDetails } from './components/PlacePreview'
@@ -413,230 +412,148 @@ function App() {
     ...(fallbackCount > 0 ? [t.fallbackWarning(fallbackCount)] : []),
   ]
 
+  // The introduction makes way once there is something to follow or read.
+  const isCompact = isLoading || resultData !== null
+
   return (
     <LanguageContext value={language}>
-    <main className="min-h-screen relative bg-white dark:bg-[#202124] text-[#202124] dark:text-[#e8eaed] flex flex-col items-center pt-16 pb-24 font-sans transition-colors duration-300 selection:bg-[#4285F4]/20 selection:text-[#1a73e8] overflow-x-hidden">
-      
-      {/* Google Ambient Halo Background */}
-      <DynamicBackground />
+      <div className="mx-auto min-h-screen max-w-6xl px-5 pb-24 pt-5 text-[1.0625rem] sm:px-8">
+        <header className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <p className="mr-auto font-display text-2xl font-bold tracking-tight">
+            <Mark tone="positive" className="rounded-sm">GeoSentiment</Mark>
+          </p>
 
-      {/* Language and theme */}
-      <div className="absolute top-5 right-6 flex items-center gap-2.5 z-50">
-        <button
-          type="button"
-          onClick={() => setLanguage(language === 'id' ? 'en' : 'id')}
-          className="inline-flex h-11 min-w-11 items-center justify-center rounded-full bg-white dark:bg-[#303134] border border-[#dadce0] dark:border-[#5f6368] shadow-sm hover:shadow-md transition-all text-sm font-semibold text-[#3c4043] dark:text-[#e8eaed]"
-          aria-label={t.otherLanguage.label}
-          lang={language === 'id' ? 'en' : 'id'}
-        >
-          {t.otherLanguage.short}
-        </button>
-        <button
-          type="button"
-          onClick={() => setIsDark((value) => !value)}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white dark:bg-[#303134] border border-[#dadce0] dark:border-[#5f6368] shadow-sm hover:shadow-md transition-all text-[#3c4043] dark:text-[#bdc1c6]"
-          aria-label={isDark ? t.theme.toLight : t.theme.toDark}
-        >
-          <AnimatePresence mode="wait">
-            {isDark ? (
-              <motion.div key="sun" initial={{ opacity: 0, rotate: -30 }} animate={{ opacity: 1, rotate: 0 }} exit={{ opacity: 0, rotate: 30 }} transition={{ duration: 0.15 }}>
-                <Sun className="w-4 h-4 text-[#FBBC05]" />
-              </motion.div>
-            ) : (
-              <motion.div key="moon" initial={{ opacity: 0, rotate: 30 }} animate={{ opacity: 1, rotate: 0 }} exit={{ opacity: 0, rotate: -30 }} transition={{ duration: 0.15 }}>
-                <Moon className="w-4 h-4 text-[#5f6368]" />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </button>
-      </div>
+          <div className={cn('flex gap-2', isCompact && 'md:order-2')}>
+            <button
+              type="button"
+              onClick={() => setLanguage(language === 'id' ? 'en' : 'id')}
+              className="btn min-w-11 px-3"
+              aria-label={t.otherLanguage.label}
+              lang={language === 'id' ? 'en' : 'id'}
+            >
+              {t.otherLanguage.short}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsDark((value) => !value)}
+              className="btn w-11 px-0"
+              aria-label={isDark ? t.theme.toLight : t.theme.toDark}
+            >
+              {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </button>
+          </div>
 
-      {/* Google Themed Hero Section */}
-      <section className="relative z-10 flex flex-col items-center w-full max-w-3xl px-4 text-center mt-6">
-        <motion.div 
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="inline-flex items-center gap-2 px-3.5 py-1 mb-5 text-xs font-semibold rounded-full bg-white dark:bg-[#303134] text-[#3c4043] dark:text-[#bdc1c6] border border-[#dadce0] dark:border-[#5f6368] shadow-sm"
-        >
-          <span className="inline-block w-2 h-2 rounded-full bg-[#34A853] animate-pulse" />
-          {t.hero.badge}
-        </motion.div>
-        
-        {/* Authentic Google Multi-Color Headline */}
-        <motion.h1 
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.4 }}
-          className="text-4xl sm:text-6xl md:text-7xl font-black mb-3 tracking-tight drop-shadow-sm flex flex-wrap justify-center items-center gap-x-1 sm:gap-x-2"
-        >
-          <span className="whitespace-nowrap">
-            <span className="text-[#4285F4]">Geo</span>
-            <span className="text-[#EA4335]">Sen</span>
-            <span className="text-[#FBBC05]">ti</span>
-            <span className="text-[#4285F4]">ment</span>
-          </span>
-          <span className="text-[#34A853]">Analyzer</span>
-        </motion.h1>
+          {!isCompact && (
+            <div className="basis-full pt-10 sm:pt-20">
+              <h1 className="headline max-w-[12em]"><Marked sentence={t.hero.title} /></h1>
+              <p className="mb-4 mt-6 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl sm:leading-relaxed">
+                {t.hero.description}
+              </p>
+            </div>
+          )}
 
-        <p className="text-sm sm:text-base text-[#5f6368] dark:text-[#9aa0a6] max-w-xl mb-7 leading-relaxed font-normal">
-          {t.hero.description}
-        </p>
-
-        <SearchBar 
-          input={input} 
-          setInput={changeInput} 
-          isReady={pickedPlace !== null || isMapsUrl(input)}
-          isLoading={isLoading} 
-          startAnalysis={startAnalysis} 
-          cancelAnalysis={cancelAnalysis} 
-          suggestions={suggestions}
-          suggestionsLoading={suggestionsLoading}
-          suggestionsError={suggestionsError ? t.search[suggestionsError] : ''}
-          suggestionsProvider={suggestionsProvider}
-          selectSuggestion={selectSuggestion}
-        />
-
-        {!isLoading && !isSample && (
-          <button
-            type="button"
-            onClick={() => void showSample()}
-            className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#1a73e8] dark:text-[#8ab4f8] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4285F4]"
-          >
-            <FlaskConical className="w-4 h-4" aria-hidden="true" /> {t.hero.sample}
-          </button>
-        )}
-
-        <AnimatePresence mode="popLayout">
-          {selectedPlace && (
-            <PlacePreview
-              key="place-preview"
-              place={selectedPlace}
-              onAnalyze={isLoading || resultData ? undefined : () => startAnalysis()}
+          <div className={cn('basis-full', isCompact ? 'md:flex-1 md:basis-0' : 'max-w-3xl')}>
+            <SearchBar
+              input={input}
+              setInput={changeInput}
+              isReady={pickedPlace !== null || isMapsUrl(input)}
+              isLoading={isLoading}
+              showPresets={!isCompact}
+              startAnalysis={startAnalysis}
+              cancelAnalysis={cancelAnalysis}
+              suggestions={suggestions}
+              suggestionsLoading={suggestionsLoading}
+              suggestionsError={suggestionsError ? t.search[suggestionsError] : ''}
+              suggestionsProvider={suggestionsProvider}
+              selectSuggestion={selectSuggestion}
             />
+          </div>
+        </header>
+
+        <main>
+          {!isCompact && (
+            <button type="button" onClick={() => void showSample()} className="btn mt-4">
+              {t.hero.sample}
+            </button>
           )}
 
           {isLoading && (
-            <motion.div 
-              key="loading-status"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="mt-8 w-full max-w-lg bg-white dark:bg-[#303134] border border-[#dadce0] dark:border-[#5f6368] p-6 rounded-3xl shadow-lg text-left"
-            >
-              <div className="flex items-center justify-between text-xs sm:text-sm mb-2.5">
-                <span className="text-[#202124] dark:text-[#e8eaed] font-bold tracking-tight flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#4285F4] animate-ping" />
-                  <span role="status">{statusText ? serverText(statusText, language) : t.progress.starting}</span>
-                </span>
-                <span className="font-mono font-bold text-[#1a73e8] dark:text-[#8ab4f8]">{progress}%</span>
+            <section className="mt-10 max-w-3xl">
+              <div className="flex items-end justify-between gap-6">
+                <p role="status" className="text-xl font-semibold">
+                  {statusText ? serverText(statusText, language) : t.progress.starting}
+                </p>
+                <p className="font-display text-4xl font-bold tabular-nums">{progress}%</p>
               </div>
-
               <div
-                className="w-full h-2 bg-[#f1f3f4] dark:bg-[#202124] rounded-full overflow-hidden"
+                className="mt-4 h-7 overflow-hidden rounded bg-panel"
                 role="progressbar"
                 aria-label={t.progress.label}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={progress}
               >
-                <motion.div 
-                  className="h-full bg-gradient-to-r from-[#4285F4] via-[#EA4335] to-[#34A853]"
-                  initial={{ width: 0 }}
-                  animate={{ width: `${progress}%` }}
-                  transition={{ ease: "easeOut", duration: 0.3 }}
+                <div
+                  className="h-full rounded bg-accent transition-[width] duration-300"
+                  style={{ width: `${progress}%` }}
                 />
               </div>
-
-              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#5f6368] dark:text-[#9aa0a6]">
+              <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-muted">
                 {reviewProgress && reviewProgress.total > 0 && (
                   <span>{t.progress.extracted(reviewProgress.current, reviewProgress.total)}</span>
                 )}
-                <span className="flex items-center gap-1">
-                  <Clock3 className="w-3 h-3 text-[#4285F4]" /> {t.progress.elapsed(elapsedSeconds)}
-                </span>
+                <span>{t.progress.elapsed(elapsedSeconds)}</span>
                 {estimatedRemaining !== null && <span>{t.progress.remaining(estimatedRemaining)}</span>}
-              </div>
-            </motion.div>
+              </p>
+            </section>
           )}
 
           {shownWarnings.length > 0 && !isLoading && !notice && (
-            <motion.div 
-              key="warning"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="mt-6 p-4 bg-[#fef7e0] dark:bg-[#3d3215] border border-[#fce8b2] dark:border-[#735817] rounded-2xl text-[#b06000] dark:text-[#fdd663] text-xs sm:text-sm font-medium shadow-sm w-full max-w-lg text-left space-y-2"
-            >
+            <div className="mt-8 max-w-3xl space-y-2 rounded-2xl bg-panel p-5">
               {shownWarnings.map((warning) => <p key={warning}>{warning}</p>)}
-            </motion.div>
+            </div>
           )}
 
-          {/* Error and information banner */}
           {notice && !isLoading && (
-            <motion.div 
-              key="notice"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
+            <div
               className={cn(
-                'mt-6 p-4 sm:p-5 border rounded-2xl w-full max-w-xl shadow-md text-left',
-                isErrorNotice
-                  ? 'bg-[#fce8e6] dark:bg-[#3c1c1b] border-[#fad2cf] dark:border-[#5c2b29]'
-                  : 'bg-[#e8f0fe] dark:bg-[#303134] border-[#d2e3fc] dark:border-[#5f6368]',
+                'mt-8 max-w-3xl rounded-2xl border-2 p-5',
+                isErrorNotice ? 'border-complaint' : 'border-rule',
               )}
               role={isErrorNotice ? 'alert' : 'status'}
             >
-              <div className="flex items-start gap-3">
-                {isErrorNotice
-                  ? <ShieldAlert className="w-5 h-5 text-[#c5221f] dark:text-[#f28b82] shrink-0 mt-0.5" />
-                  : <Info className="w-5 h-5 text-[#1a73e8] dark:text-[#8ab4f8] shrink-0 mt-0.5" />}
-                <div className="flex-1 min-w-0">
-                  <p className="font-bold text-sm text-[#202124] dark:text-[#e8eaed]">
-                    {t.notices[notice.key].title}
-                  </p>
-                  <p className="text-xs text-[#3c4043] dark:text-[#e8eaed] mt-1 leading-relaxed">
-                    {notice.detail ? serverText(notice.detail, language) : t.notices[notice.key].message}
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </section>
-
-      {/* Results Section */}
-      <AnimatePresence>
-        {resultData && !isLoading && (
-          <motion.section 
-            key="results"
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2, type: 'spring' }}
-            className="relative z-10 w-full max-w-[85rem] mt-12 sm:mt-24 px-4 sm:px-8 mb-24"
-          >
-            {isSample && (
-              <p
-                role="status"
-                className="mb-6 rounded-2xl border border-[#d2e3fc] dark:border-[#5f6368] bg-[#e8f0fe] dark:bg-[#303134] p-4 text-sm text-[#202124] dark:text-[#e8eaed]"
-              >
-                <strong>{t.sample.title}</strong> {t.sample.message}
+              <p className="text-lg font-bold">{t.notices[notice.key].title}</p>
+              <p className="mt-1 leading-relaxed">
+                {notice.detail ? serverText(notice.detail, language) : t.notices[notice.key].message}
               </p>
-            )}
+            </div>
+          )}
 
-            <ResultSummary
-              resultData={resultData}
+          {selectedPlace && (
+            <PlacePreview
               place={selectedPlace}
-              isSample={isSample}
-              onClear={clearResults}
+              onAnalyze={isLoading || resultData ? undefined : () => startAnalysis()}
             />
+          )}
 
-            <div className="flex flex-col gap-8">
+          {resultData && !isLoading && (
+            <div className="mt-10 space-y-16 sm:mt-14">
+              {isSample && (
+                <p role="status" className="-mb-6 rounded-2xl bg-panel p-5 leading-relaxed">
+                  <strong>{t.sample.title}</strong> {t.sample.message}
+                </p>
+              )}
+              <ResultSummary
+                resultData={resultData}
+                place={selectedPlace}
+                isSample={isSample}
+                onClear={clearResults}
+              />
               <KeywordPanel
                 resultData={resultData}
                 selectedKeyword={selectedKeyword}
                 onSelectKeyword={setSelectedKeyword}
               />
-
               <ReviewExplorer
                 reviews={resultData.reviews}
                 anomalies={resultData.anomalies}
@@ -645,11 +562,9 @@ function App() {
                 onClearKeyword={() => setSelectedKeyword(null)}
               />
             </div>
-          </motion.section>
-        )}
-      </AnimatePresence>
-
-    </main>
+          )}
+        </main>
+      </div>
     </LanguageContext>
   )
 }

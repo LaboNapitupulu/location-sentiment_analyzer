@@ -17,7 +17,7 @@ from services.analysis import build_statistics, enrich_reviews, find_anomalies
 from services.free_places import autocomplete_free_places, get_free_place_details
 from services.maps_url import InvalidMapsInput, build_scrape_target
 from services.nlp import ModelUnavailableError, nlp_analyzer
-from services.opinions import summarize_opinions
+from services.opinions import highlight_opinions, summarize_opinions
 from services.places import (
     PlacesAPIError,
     autocomplete_places,
@@ -461,6 +461,8 @@ async def analyze_url(
                     }
                 )
 
+                for review, text in zip(reviews_data, texts, strict=True):
+                    review["highlights"] = highlight_opinions(text)
                 opinions = summarize_opinions(
                     texts, [review["sentiment"] for review in reviews_data]
                 )

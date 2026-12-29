@@ -7,47 +7,24 @@ export default {
   ],
   theme: {
     extend: {
+      // The theme colors are defined for light and dark in src/index.css.
       colors: {
-        google: {
-          blue: '#1a73e8',
-          red: '#d93025',
-          yellow: '#f9ab00',
-          green: '#1e8e3e',
-          light: '#F8F9FA',
-          darkBg: '#202124',
-          darkSurface: '#303134',
-          darkBorder: '#5f6368',
-          darkText: '#e8eaed'
-        },
-        sentiment: {
-          pos: {
-            DEFAULT: '#16a34a',
-            light: '#f0fdf4',
-            dark: '#14532d',
-            border: '#bbf7d0',
-          },
-          neg: {
-            DEFAULT: '#dc2626',
-            light: '#fef2f2',
-            dark: '#7f1d1d',
-            border: '#fecaca',
-          },
-          neu: {
-            DEFAULT: '#d97706',
-            light: '#fffbeb',
-            dark: '#78350f',
-            border: '#fde68a',
-          }
-        }
+        ground: 'var(--ground)',
+        panel: 'var(--panel)',
+        ink: 'var(--ink)',
+        muted: 'var(--muted)',
+        line: 'var(--line)',
+        rule: 'var(--rule)',
+        accent: 'var(--accent)',
+        'on-accent': 'var(--on-accent)',
+        praise: '#a4ebd3',
+        complaint: '#ffc48c',
+        'neutral-mark': '#c9c8da',
       },
       fontFamily: {
-        sans: ['Outfit', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['Instrument Sans', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Bricolage Grotesque', 'Instrument Sans', 'system-ui', 'sans-serif'],
       },
-      boxShadow: {
-        'subtle': '0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05)',
-        'elevated': '0 10px 30px -5px rgba(0, 0, 0, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.04)',
-        'elevated-dark': '0 10px 30px -5px rgba(0, 0, 0, 0.4), 0 4px 12px -2px rgba(0, 0, 0, 0.25)',
-      }
     },
   },
   plugins: [],

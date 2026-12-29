@@ -16,7 +16,29 @@
       "text": "Kopinya enak dan pelayanannya ramah. Tempat duduknya nyaman untuk kerja, wifi juga kencang.",
       "sentiment": "Positive",
       "confidence": 0.998295,
-      "translation_en": "The coffee was good and the service was friendly. The seat is comfortable for work, the wifi is loud."
+      "translation_en": "The coffee was good and the service was friendly. The seat is comfortable for work, the wifi is loud.",
+      "highlights": [
+        {
+          "start": 0,
+          "end": 12,
+          "sentiment": "positive"
+        },
+        {
+          "start": 17,
+          "end": 35,
+          "sentiment": "positive"
+        },
+        {
+          "start": 37,
+          "end": 59,
+          "sentiment": "positive"
+        },
+        {
+          "start": 73,
+          "end": 90,
+          "sentiment": "positive"
+        }
+      ]
     },
     {
       "review_id": "sample-2",
@@ -26,7 +48,19 @@
       "text": "Pelayanan lambat sekali, pesan kopi susu nunggu 40 menit. Kasirnya juga gak ramah.",
       "sentiment": "Negative",
       "confidence": 0.997914,
-      "translation_en": "The service is slow, order a milk coffee for 40 minutes. The cashier's not very nice either."
+      "translation_en": "The service is slow, order a milk coffee for 40 minutes. The cashier's not very nice either.",
+      "highlights": [
+        {
+          "start": 0,
+          "end": 16,
+          "sentiment": "negative"
+        },
+        {
+          "start": 58,
+          "end": 81,
+          "sentiment": "negative"
+        }
+      ]
     },
     {
       "review_id": "sample-3",
@@ -35,7 +69,19 @@
       "rating": 4,
       "text": "Suasana tenang, cocok buat nugas. Kopi susu gula arennya enak.",
       "sentiment": "Positive",
-      "confidence": 0.997872
+      "confidence": 0.997872,
+      "highlights": [
+        {
+          "start": 0,
+          "end": 14,
+          "sentiment": "positive"
+        },
+        {
+          "start": 34,
+          "end": 61,
+          "sentiment": "positive"
+        }
+      ]
     },
     {
       "review_id": "sample-4",
@@ -44,7 +90,24 @@
       "rating": 5,
       "text": "Great coffee and friendly staff. The garden area is lovely in the evening.",
       "sentiment": "Positive",
-      "confidence": 0.9385
+      "confidence": 0.9385,
+      "highlights": [
+        {
+          "start": 0,
+          "end": 12,
+          "sentiment": "positive"
+        },
+        {
+          "start": 17,
+          "end": 31,
+          "sentiment": "positive"
+        },
+        {
+          "start": 52,
+          "end": 58,
+          "sentiment": "positive"
+        }
+      ]
     },
     {
       "review_id": "sample-5",
@@ -53,7 +116,24 @@
       "rating": 2,
       "text": "Parkirnya sempit dan susah. Makanan datang sudah dingin.",
       "sentiment": "Negative",
-      "confidence": 0.995769
+      "confidence": 0.995769,
+      "highlights": [
+        {
+          "start": 0,
+          "end": 16,
+          "sentiment": "negative"
+        },
+        {
+          "start": 21,
+          "end": 26,
+          "sentiment": "negative"
+        },
+        {
+          "start": 28,
+          "end": 55,
+          "sentiment": "negative"
+        }
+      ]
     },
     {
       "review_id": "sample-6",
@@ -63,7 +143,24 @@
       "text": "Tempatnya bersih, pelayanannya cepat, harganya juga terjangkau. Pasti balik lagi.",
       "sentiment": "Positive",
       "confidence": 0.998125,
-      "translation_en": "It's clean, it's fast, it's affordable. Must have come back."
+      "translation_en": "It's clean, it's fast, it's affordable. Must have come back.",
+      "highlights": [
+        {
+          "start": 0,
+          "end": 16,
+          "sentiment": "positive"
+        },
+        {
+          "start": 18,
+          "end": 36,
+          "sentiment": "positive"
+        },
+        {
+          "start": 38,
+          "end": 62,
+          "sentiment": "positive"
+        }
+      ]
     },
     {
       "review_id": "sample-7",
@@ -72,7 +169,8 @@
       "rating": 3,
       "text": "Kopinya biasa saja, harga standar seperti kedai lain.",
       "sentiment": "Negative",
-      "confidence": 0.993557
+      "confidence": 0.993557,
+      "highlights": []
     },
     {
       "review_id": "sample-8",
@@ -82,7 +180,29 @@
       "text": "Toiletnya kotor dan bau. Meja lengket, tidak bersih sama sekali.",
       "sentiment": "Negative",
       "confidence": 0.99755,
-      "translation_en": "It's dirty and it stinks. Sticky table, not clean at all."
+      "translation_en": "It's dirty and it stinks. Sticky table, not clean at all.",
+      "highlights": [
+        {
+          "start": 0,
+          "end": 15,
+          "sentiment": "negative"
+        },
+        {
+          "start": 20,
+          "end": 23,
+          "sentiment": "negative"
+        },
+        {
+          "start": 25,
+          "end": 37,
+          "sentiment": "negative"
+        },
+        {
+          "start": 39,
+          "end": 51,
+          "sentiment": "negative"
+        }
+      ]
     },
     {
       "review_id": "sample-9",
@@ -92,7 +212,19 @@
       "text": "Kecewa berat, pesanan salah dua kali dan tidak ada permintaan maaf dari pelayan.",
       "sentiment": "Negative",
       "confidence": 0.997615,
-      "translation_en": "Heavy disappointment, orders were wrong twice and no apology from the waiter."
+      "translation_en": "Heavy disappointment, orders were wrong twice and no apology from the waiter.",
+      "highlights": [
+        {
+          "start": 0,
+          "end": 6,
+          "sentiment": "negative"
+        },
+        {
+          "start": 14,
+          "end": 27,
+          "sentiment": "negative"
+        }
+      ]
     },
     {
       "review_id": "sample-10",
@@ -102,7 +234,24 @@
       "text": "Kopi enak, kuenya juga enak. Suasana nyaman walau agak ramai di akhir pekan.",
       "sentiment": "Positive",
       "confidence": 0.998209,
-      "translation_en": "It's good coffee, it's good cake. It's nice to be a little crowded on the weekends."
+      "translation_en": "It's good coffee, it's good cake. It's nice to be a little crowded on the weekends.",
+      "highlights": [
+        {
+          "start": 0,
+          "end": 9,
+          "sentiment": "positive"
+        },
+        {
+          "start": 11,
+          "end": 27,
+          "sentiment": "positive"
+        },
+        {
+          "start": 29,
+          "end": 43,
+          "sentiment": "positive"
+        }
+      ]
     },
     {
       "review_id": "sample-11",
@@ -111,7 +260,24 @@
       "rating": 2,
       "text": "The coffee was cold and the waiter was rude. Very disappointing for the price.",
       "sentiment": "Negative",
-      "confidence": 0.960975
+      "confidence": 0.960975,
+      "highlights": [
+        {
+          "start": 4,
+          "end": 19,
+          "sentiment": "negative"
+        },
+        {
+          "start": 28,
+          "end": 43,
+          "sentiment": "negative"
+        },
+        {
+          "start": 50,
+          "end": 63,
+          "sentiment": "negative"
+        }
+      ]
     },
     {
       "review_id": "sample-12",
@@ -120,7 +286,24 @@
       "rating": 5,
       "text": "Baristanya ramah dan sabar menjelaskan jenis kopi. Kopi manual brew terbaik di sini.",
       "sentiment": "Positive",
-      "confidence": 0.994634
+      "confidence": 0.994634,
+      "highlights": [
+        {
+          "start": 0,
+          "end": 16,
+          "sentiment": "positive"
+        },
+        {
+          "start": 21,
+          "end": 26,
+          "sentiment": "positive"
+        },
+        {
+          "start": 51,
+          "end": 75,
+          "sentiment": "positive"
+        }
+      ]
     },
     {
       "review_id": "sample-13",
@@ -129,7 +312,19 @@
       "rating": 4,
       "text": "Tempat nyaman, musiknya tidak terlalu keras. Colokan listrik banyak.",
       "sentiment": "Positive",
-      "confidence": 0.991865
+      "confidence": 0.991865,
+      "highlights": [
+        {
+          "start": 0,
+          "end": 13,
+          "sentiment": "positive"
+        },
+        {
+          "start": 15,
+          "end": 43,
+          "sentiment": "positive"
+        }
+      ]
     },
     {
       "review_id": "sample-14",
@@ -139,7 +334,29 @@
       "text": "Harga mahal tapi porsinya kecil. Rasanya gak enak, kopinya terlalu pahit.",
       "sentiment": "Negative",
       "confidence": 0.996709,
-      "translation_en": "It's expensive but it's a small portion. It tastes bad, the coffee's too bitter."
+      "translation_en": "It's expensive but it's a small portion. It tastes bad, the coffee's too bitter.",
+      "highlights": [
+        {
+          "start": 0,
+          "end": 11,
+          "sentiment": "negative"
+        },
+        {
+          "start": 17,
+          "end": 31,
+          "sentiment": "negative"
+        },
+        {
+          "start": 33,
+          "end": 49,
+          "sentiment": "negative"
+        },
+        {
+          "start": 51,
+          "end": 72,
+          "sentiment": "negative"
+        }
+      ]
     },
     {
       "review_id": "sample-15",
@@ -148,7 +365,24 @@
       "rating": 5,
       "text": "Taman belakangnya bagus, anak-anak senang bermain. Pelayanan ramah.",
       "sentiment": "Positive",
-      "confidence": 0.997183
+      "confidence": 0.997183,
+      "highlights": [
+        {
+          "start": 0,
+          "end": 23,
+          "sentiment": "positive"
+        },
+        {
+          "start": 35,
+          "end": 41,
+          "sentiment": "positive"
+        },
+        {
+          "start": 51,
+          "end": 66,
+          "sentiment": "positive"
+        }
+      ]
     },
     {
       "review_id": "sample-16",
@@ -157,7 +391,8 @@
       "rating": 3,
       "text": "Buka jam 8 pagi sampai jam 10 malam. Ada menu makan siang.",
       "sentiment": "Positive",
-      "confidence": 0.888111
+      "confidence": 0.888111,
+      "highlights": []
     },
     {
       "review_id": "sample-17",
@@ -166,7 +401,24 @@
       "rating": 4,
       "text": "Kue kejunya lembut dan enak. Pelayanan cepat walaupun sedang ramai.",
       "sentiment": "Positive",
-      "confidence": 0.998111
+      "confidence": 0.998111,
+      "highlights": [
+        {
+          "start": 0,
+          "end": 18,
+          "sentiment": "positive"
+        },
+        {
+          "start": 23,
+          "end": 27,
+          "sentiment": "positive"
+        },
+        {
+          "start": 29,
+          "end": 44,
+          "sentiment": "positive"
+        }
+      ]
     },
     {
       "review_id": "sample-18",
@@ -175,7 +427,24 @@
       "rating": 2,
       "text": "AC mati waktu saya datang, panas sekali. Pelayan juga lambat menanggapi.",
       "sentiment": "Negative",
-      "confidence": 0.996205
+      "confidence": 0.996205,
+      "highlights": [
+        {
+          "start": 0,
+          "end": 7,
+          "sentiment": "negative"
+        },
+        {
+          "start": 27,
+          "end": 32,
+          "sentiment": "negative"
+        },
+        {
+          "start": 41,
+          "end": 60,
+          "sentiment": "negative"
+        }
+      ]
     },
     {
       "review_id": "sample-19",
@@ -185,7 +454,29 @@
       "text": "Pelayanannya ramah, kopinya enak, dan tempatnya bersih sekali. Sangat puas!",
       "sentiment": "Positive",
       "confidence": 0.997933,
-      "translation_en": "The service was friendly, the coffee was good, and the place was very clean. So satisfied!"
+      "translation_en": "The service was friendly, the coffee was good, and the place was very clean. So satisfied!",
+      "highlights": [
+        {
+          "start": 0,
+          "end": 18,
+          "sentiment": "positive"
+        },
+        {
+          "start": 20,
+          "end": 32,
+          "sentiment": "positive"
+        },
+        {
+          "start": 38,
+          "end": 54,
+          "sentiment": "positive"
+        },
+        {
+          "start": 70,
+          "end": 74,
+          "sentiment": "positive"
+        }
+      ]
     },
     {
       "review_id": "sample-20",
@@ -195,7 +486,29 @@
       "text": "Suasananya nyaman dan tenang. Kopinya enak, harganya terjangkau.",
       "sentiment": "Positive",
       "confidence": 0.998124,
-      "translation_en": "It's nice and quiet. It's good coffee, it's affordable."
+      "translation_en": "It's nice and quiet. It's good coffee, it's affordable.",
+      "highlights": [
+        {
+          "start": 0,
+          "end": 17,
+          "sentiment": "positive"
+        },
+        {
+          "start": 22,
+          "end": 28,
+          "sentiment": "positive"
+        },
+        {
+          "start": 30,
+          "end": 42,
+          "sentiment": "positive"
+        },
+        {
+          "start": 44,
+          "end": 63,
+          "sentiment": "positive"
+        }
+      ]
     },
     {
       "review_id": "sample-21",
@@ -205,7 +518,24 @@
       "text": "Wifi sering putus dan parkir penuh. Tidak nyaman untuk kerja.",
       "sentiment": "Negative",
       "confidence": 0.996855,
-      "translation_en": "Wi-Fi often breaks up and parks full. It's uncomfortable for work."
+      "translation_en": "Wi-Fi often breaks up and parks full. It's uncomfortable for work.",
+      "highlights": [
+        {
+          "start": 0,
+          "end": 17,
+          "sentiment": "negative"
+        },
+        {
+          "start": 22,
+          "end": 34,
+          "sentiment": "negative"
+        },
+        {
+          "start": 36,
+          "end": 48,
+          "sentiment": "negative"
+        }
+      ]
     },
     {
       "review_id": "sample-22",
@@ -214,7 +544,29 @@
       "rating": 4,
       "text": "Nice place to work, fast wifi and good food. Parking is a bit difficult.",
       "sentiment": "Positive",
-      "confidence": 0.430423
+      "confidence": 0.430423,
+      "highlights": [
+        {
+          "start": 0,
+          "end": 4,
+          "sentiment": "positive"
+        },
+        {
+          "start": 20,
+          "end": 29,
+          "sentiment": "positive"
+        },
+        {
+          "start": 34,
+          "end": 43,
+          "sentiment": "positive"
+        },
+        {
+          "start": 45,
+          "end": 71,
+          "sentiment": "negative"
+        }
+      ]
     },
     {
       "review_id": "sample-23",
@@ -224,7 +576,29 @@
       "text": "Mantap! Kopinya enak, tempatnya bersih, stafnya ramah.",
       "sentiment": "Positive",
       "confidence": 0.99828,
-      "translation_en": "Great! The coffee is good, the place is clean, the staff are friendly."
+      "translation_en": "Great! The coffee is good, the place is clean, the staff are friendly.",
+      "highlights": [
+        {
+          "start": 0,
+          "end": 6,
+          "sentiment": "positive"
+        },
+        {
+          "start": 8,
+          "end": 20,
+          "sentiment": "positive"
+        },
+        {
+          "start": 22,
+          "end": 38,
+          "sentiment": "positive"
+        },
+        {
+          "start": 40,
+          "end": 53,
+          "sentiment": "positive"
+        }
+      ]
     },
     {
       "review_id": "sample-24",
@@ -233,7 +607,8 @@
       "rating": 3,
       "text": "Saya datang hari Minggu sore bersama keluarga, pesan dua kopi dan satu teh.",
       "sentiment": "Neutral",
-      "confidence": 0.992251
+      "confidence": 0.992251,
+      "highlights": []
     }
   ],
   "anomalies": [
@@ -245,7 +620,19 @@
       "text": "Kecewa berat, pesanan salah dua kali dan tidak ada permintaan maaf dari pelayan.",
       "sentiment": "Negative",
       "confidence": 0.997615,
-      "translation_en": "Heavy disappointment, orders were wrong twice and no apology from the waiter."
+      "translation_en": "Heavy disappointment, orders were wrong twice and no apology from the waiter.",
+      "highlights": [
+        {
+          "start": 0,
+          "end": 6,
+          "sentiment": "negative"
+        },
+        {
+          "start": 14,
+          "end": 27,
+          "sentiment": "negative"
+        }
+      ]
     },
     {
       "review_id": "sample-19",
@@ -255,7 +642,29 @@
       "text": "Pelayanannya ramah, kopinya enak, dan tempatnya bersih sekali. Sangat puas!",
       "sentiment": "Positive",
       "confidence": 0.997933,
-      "translation_en": "The service was friendly, the coffee was good, and the place was very clean. So satisfied!"
+      "translation_en": "The service was friendly, the coffee was good, and the place was very clean. So satisfied!",
+      "highlights": [
+        {
+          "start": 0,
+          "end": 18,
+          "sentiment": "positive"
+        },
+        {
+          "start": 20,
+          "end": 32,
+          "sentiment": "positive"
+        },
+        {
+          "start": 38,
+          "end": 54,
+          "sentiment": "positive"
+        },
+        {
+          "start": 70,
+          "end": 74,
+          "sentiment": "positive"
+        }
+      ]
     }
   ],
   "keywords": [

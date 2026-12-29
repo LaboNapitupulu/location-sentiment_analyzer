@@ -280,12 +280,38 @@ test('results start with a conclusion and the reviews that need attention', asyn
   render(<App />)
   submit(MAPS_URL)
 
-  await screen.findByRole('heading', { name: 'Opinions are divided' })
-  screen.getByText('25% of the reviews are positive and 50% are negative.')
-  screen.getByText('Main complaints: pelayanan lambat and parkir susah.')
-  expect(screen.queryByText(/Most praised/)).toBeNull()
-  const order = screen.getAllByRole('article').map((article) => article.textContent?.match(/Ulasan (\w+)/)?.[1])
+  await screen.findByRole('heading', { name: 'Pelayanan lambat and parkir susah.' })
+  screen.getByText('Opinions are divided. The average rating is 3.5 out of 5 stars. 1 review has stars that do not match the text.')
+  screen.getByText('5 stars, but the text is a complaint')
+  const order = screen.getAllByRole('article').map((article) => article.textContent?.match(/Ulasan ([a-z]+)/)?.[1])
   expect(order).toEqual(['janggal', 'kecewa', 'biasa', 'puas'])
+})
+
+test('phrases found by the backend are highlighted in the review', async () => {
+  const payload = complete()
+  const [review] = payload.reviews
+  analyze = async () => sse([{
+    ...payload,
+    reviews: [{
+      ...review,
+      text: '😍 Kopi enak, parkir susah',
+      highlights: [
+        { start: 3, end: 12, sentiment: 'positive' },
+        { start: 14, end: 26, sentiment: 'negative' },
+        { start: 20, end: 99, sentiment: 'negative' },
+      ],
+    }],
+  }])
+  render(<App />)
+  submit(MAPS_URL)
+
+  const article = await screen.findByRole('article')
+  const marks = [...article.querySelectorAll('p mark')].map((mark) => [mark.textContent, mark.className])
+  expect(marks).toEqual([
+    ['Kopi enak', expect.stringContaining('mark-positive')],
+    ['parkir susah', expect.stringContaining('mark-negative')],
+  ])
+  expect(article.textContent).toContain('😍 Kopi enak, parkir susah')
 })
 
 test('an unreachable server points to the sample analysis', async () => {
