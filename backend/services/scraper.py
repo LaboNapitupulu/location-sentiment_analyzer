@@ -315,7 +315,19 @@ async def _select_first_place(page: Page) -> bool:
         try:
             if not await result.is_visible(timeout=800):
                 continue
-            await result.click(timeout=5000)
+            # Open the link itself: when signed in, a click can change the address
+            # without ever drawing the place panel.
+            link = urllib.parse.urlparse(
+                urllib.parse.urljoin(page.url, await result.get_attribute("href") or "")
+            )
+            if (
+                link.scheme == "https"
+                and is_google_host(link.hostname or "")
+                and link.path.startswith("/maps/place/")
+            ):
+                await _navigate_with_retries(page, link.geturl())
+            else:
+                await result.click(timeout=5000)
             try:
                 await page.wait_for_selector(PLACE_HEADING_SELECTOR, timeout=12_000)
             except PlaywrightTimeoutError:

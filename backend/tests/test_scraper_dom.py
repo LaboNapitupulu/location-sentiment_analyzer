@@ -66,6 +66,36 @@ class ScraperDOMTests(unittest.IsolatedAsyncioTestCase):
             },
         )
 
+    async def _open_results(self, results: str) -> None:
+        async def respond(route) -> None:
+            is_place = "/maps/place/" in route.request.url
+            await route.fulfill(
+                content_type="text/html",
+                body='<h1 class="DUwDvf">Taman Contoh</h1>' if is_place else results,
+            )
+
+        await self.page.route("**/*", respond)
+        await self.page.goto("https://www.google.com/maps/search/taman")
+
+    async def test_result_opens_even_when_its_click_never_shows_the_place(self) -> None:
+        # Signed-in Google Maps can change the address on click without ever
+        # drawing the place panel.
+        await self._open_results(
+            '<h1 class="fontTitleLarge">Hasil</h1>'
+            '<a class="hfpxzc" href="https://www.google.com/maps/place/Taman+Contoh"'
+            ' onclick="event.preventDefault()">Taman Contoh</a>'
+        )
+        self.assertTrue(await scraper._select_first_place(self.page))
+        self.assertIn("/maps/place/Taman+Contoh", self.page.url)
+
+    async def test_result_with_an_outside_link_is_clicked_not_opened(self) -> None:
+        await self._open_results(
+            '<a class="hfpxzc" href="https://example.com/maps/place/x" onclick="event.preventDefault();'
+            "document.body.innerHTML = '<h1 class=DUwDvf>Taman</h1>'\">Taman</a>"
+        )
+        self.assertTrue(await scraper._select_first_place(self.page))
+        self.assertIn("www.google.com/maps/search", self.page.url)
+
     async def test_owner_reply_is_not_read_as_the_review(self) -> None:
         reviews = await self._extract(
             review_block("a", 1, reply="Terima kasih atas ulasan luar biasa Anda!")
