@@ -51,6 +51,24 @@ def _as_optional_path(name: str) -> str | None:
     return str(path.resolve())
 
 
+def _model_revision(
+    name: str,
+    model_id: str,
+    default_id: str,
+    default_revision: str,
+) -> str | None:
+    """Pin the tested commit, but only for the model it belongs to."""
+    explicit = (os.getenv(name) or "").strip()
+    if explicit:
+        return explicit
+    return default_revision if model_id == default_id else None
+
+
+SENTIMENT_MODEL = "mdhugol/indonesia-bert-sentiment-classification"
+MULTILINGUAL_MODEL = "cardiffnlp/twitter-xlm-roberta-base-sentiment"
+TRANSLATION_MODEL = "Helsinki-NLP/opus-mt-id-en"
+
+
 @dataclass(frozen=True)
 class Settings:
     host: str = os.getenv("API_HOST", "127.0.0.1")
@@ -67,25 +85,30 @@ class Settings:
     scraper_debug: bool = _as_bool("SCRAPER_DEBUG", False)
     playwright_user_data_dir: str | None = _as_optional_path("PLAYWRIGHT_USER_DATA_DIR")
     sort_newest: bool = _as_bool("SORT_REVIEWS_NEWEST", True)
-    model_id: str = os.getenv(
-        "SENTIMENT_MODEL_ID",
-        "mdhugol/indonesia-bert-sentiment-classification",
+    model_id: str = os.getenv("SENTIMENT_MODEL_ID", SENTIMENT_MODEL)
+    model_revision: str | None = _model_revision(
+        "SENTIMENT_MODEL_REVISION",
+        model_id,
+        SENTIMENT_MODEL,
+        "80ccb4c2817cf976534ac491020a9572e5dae54f",
     )
-    model_revision: str | None = os.getenv("SENTIMENT_MODEL_REVISION") or None
     model_batch_size: int = _as_int("MODEL_BATCH_SIZE", 8)
     multilingual_model_id: str = os.getenv(
         "MULTILINGUAL_SENTIMENT_MODEL_ID",
-        "cardiffnlp/twitter-xlm-roberta-base-sentiment",
+        MULTILINGUAL_MODEL,
     )
-    multilingual_model_revision: str | None = (
-        os.getenv("MULTILINGUAL_SENTIMENT_MODEL_REVISION") or None
+    multilingual_model_revision: str | None = _model_revision(
+        "MULTILINGUAL_SENTIMENT_MODEL_REVISION",
+        multilingual_model_id,
+        MULTILINGUAL_MODEL,
+        "f2f1202b1bdeb07342385c3f807f9c07cd8f5cf8",
     )
-    translation_model_id: str = os.getenv(
-        "TRANSLATION_MODEL_ID",
-        "Helsinki-NLP/opus-mt-id-en",
-    )
-    translation_model_revision: str | None = (
-        os.getenv("TRANSLATION_MODEL_REVISION") or None
+    translation_model_id: str = os.getenv("TRANSLATION_MODEL_ID", TRANSLATION_MODEL)
+    translation_model_revision: str | None = _model_revision(
+        "TRANSLATION_MODEL_REVISION",
+        translation_model_id,
+        TRANSLATION_MODEL,
+        "dd0791e3c66c8c2c3f54ac54a260de766fbd0a8f",
     )
     translation_batch_size: int = _as_int("TRANSLATION_BATCH_SIZE", 8)
     google_maps_api_key: str = os.getenv("GOOGLE_MAPS_API_KEY", "").strip()

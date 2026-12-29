@@ -3,7 +3,7 @@
 A full-stack, real-time analytics dashboard engineered to extract, process, and analyze Google Maps reviews using state-of-the-art NLP models.
 
 ![Python](https://img.shields.io/badge/Python-3.11-blue?style=flat-square&logo=python)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.95%2B-009688?style=flat-square&logo=fastapi)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.170-009688?style=flat-square&logo=fastapi)
 ![React](https://img.shields.io/badge/React-Vite-61DAFB?style=flat-square&logo=react)
 ![Playwright](https://img.shields.io/badge/Playwright-Scraping-2EAD33?style=flat-square&logo=playwright)
 ![Transformers](https://img.shields.io/badge/HuggingFace-Transformers-FFD21E?style=flat-square&logo=huggingface)
@@ -71,16 +71,24 @@ backend\.venv\Scripts\python.exe -m playwright install chromium
 Copy-Item .env.example .env
 ```
 
-**4. Start the API Server:**
+**4. Download the Models (about 3.3 GB, once):**
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe download_models.py
+cd ..
+```
+
+Skipping this step works too, but the first analysis then waits for the downloads and blocks other visitors.
+
+**5. Start the API Server:**
 
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe main.py
 ```
 
-*(Note: IndoBERT and Translation models will be downloaded automatically on the first start/request).*
-
-**5. Start the Frontend:**
+**6. Start the Frontend:**
 
 Open a new terminal window:
 
