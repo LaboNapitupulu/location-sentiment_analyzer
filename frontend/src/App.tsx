@@ -107,6 +107,9 @@ function App() {
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [resultData, setResultData] = useState<ResultData | null>(null)
   const [selectedPlace, setSelectedPlace] = useState<PlaceDetails | null>(null)
+  // The place picked from the suggestions. The search box shows its name, while
+  // the analysis uses its Google Maps address.
+  const [pickedPlace, setPickedPlace] = useState<PlaceDetails | null>(null)
   const [selectedKeyword, setSelectedKeyword] = useState<string | null>(null)
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([])
   const [suggestionsLoading, setSuggestionsLoading] = useState(false)
@@ -149,7 +152,7 @@ function App() {
     const query = input.trim()
     placesAbortControllerRef.current?.abort()
     setSuggestionsError('')
-    if (isLoading || query.length < 3 || isMapsUrl(query)) {
+    if (isLoading || pickedPlace || query.length < 3 || isMapsUrl(query)) {
       setSuggestions([])
       setSuggestionsLoading(false)
       return
@@ -185,7 +188,14 @@ function App() {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [input, isLoading])
+  }, [input, isLoading, pickedPlace])
+
+  const changeInput = (value: string) => {
+    setInput(value)
+    setPickedPlace(null)
+    // Results on screen still need the place they belong to.
+    if (!resultData) setSelectedPlace(null)
+  }
 
   const selectSuggestion = async (suggestion: PlaceSuggestion) => {
     placesAbortControllerRef.current?.abort()
@@ -209,7 +219,13 @@ function App() {
       if (!response.ok) throw new Error('Place details failed')
       const place = await response.json() as PlaceDetails
       setSelectedPlace(place)
-      setInput(place.analysis_value)
+      setPickedPlace(place)
+      // Old results would otherwise appear under the new place's name.
+      setResultData(null)
+      setWarnings([])
+      setSelectedKeyword(null)
+      setInput(place.display_name)
+      setNotice(null)
       placesSessionTokenRef.current = crypto.randomUUID()
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
@@ -253,7 +269,7 @@ function App() {
 
   const startAnalysis = (event?: FormEvent) => {
     event?.preventDefault()
-    const trimmedInput = input.trim()
+    const trimmedInput = pickedPlace?.analysis_value ?? input.trim()
     if (!trimmedInput || isLoading) return
     if (!isMapsUrl(trimmedInput)) {
       if (suggestions.length > 0) {
@@ -278,7 +294,7 @@ function App() {
     setProgress(0)
     setReviewProgress(null)
     setElapsedSeconds(0)
-    setSelectedPlace(null)
+    setSelectedPlace(pickedPlace)
     setSelectedKeyword(null)
     isFinishedRef.current = false
 
@@ -389,6 +405,7 @@ function App() {
   const clearResults = () => {
     setResultData(null)
     setSelectedPlace(null)
+    setPickedPlace(null)
     setInput('')
     setProgress(0)
     setElapsedSeconds(0)
@@ -430,7 +447,7 @@ function App() {
         <button
           type="button"
           onClick={() => setIsDark((value) => !value)}
-          className="p-2 rounded-full bg-white dark:bg-[#303134] border border-[#dadce0] dark:border-[#5f6368] shadow-sm hover:shadow-md transition-all text-[#3c4043] dark:text-[#bdc1c6]"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white dark:bg-[#303134] border border-[#dadce0] dark:border-[#5f6368] shadow-sm hover:shadow-md transition-all text-[#3c4043] dark:text-[#bdc1c6]"
           aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
         >
           <AnimatePresence mode="wait">
@@ -480,7 +497,8 @@ function App() {
 
         <SearchBar 
           input={input} 
-          setInput={setInput} 
+          setInput={changeInput} 
+          isReady={pickedPlace !== null || isMapsUrl(input)}
           isLoading={isLoading} 
           startAnalysis={startAnalysis} 
           cancelAnalysis={cancelAnalysis} 
@@ -495,7 +513,7 @@ function App() {
           <button
             type="button"
             onClick={() => void showSample()}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#1a73e8] dark:text-[#8ab4f8] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4285F4]"
+            className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#1a73e8] dark:text-[#8ab4f8] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4285F4]"
           >
             <FlaskConical className="w-4 h-4" aria-hidden="true" /> See a sample analysis
           </button>
@@ -503,7 +521,11 @@ function App() {
 
         <AnimatePresence mode="popLayout">
           {selectedPlace && (
-            <PlacePreview key="place-preview" place={selectedPlace} />
+            <PlacePreview
+              key="place-preview"
+              place={selectedPlace}
+              onAnalyze={isLoading || resultData ? undefined : () => startAnalysis()}
+            />
           )}
 
           {isLoading && (
@@ -517,7 +539,7 @@ function App() {
               <div className="flex items-center justify-between text-xs sm:text-sm mb-2.5">
                 <span className="text-[#202124] dark:text-[#e8eaed] font-bold tracking-tight flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-[#4285F4] animate-ping" />
-                  {statusText || 'Scraping and analyzing reviews...'}
+                  <span role="status">{statusText || 'Scraping and analyzing reviews...'}</span>
                 </span>
                 <span className="font-mono font-bold text-[#1a73e8] dark:text-[#8ab4f8]">{progress}%</span>
               </div>
@@ -525,6 +547,7 @@ function App() {
               <div
                 className="w-full h-2 bg-[#f1f3f4] dark:bg-[#202124] rounded-full overflow-hidden"
                 role="progressbar"
+                aria-label="Analysis progress"
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={progress}
@@ -537,7 +560,7 @@ function App() {
                 />
               </div>
 
-              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#5f6368] dark:text-[#9aa0a6]">
+              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#5f6368] dark:text-[#9aa0a6]">
                 {reviewProgress && reviewProgress.total > 0 && (
                   <span>Reviews extracted: {reviewProgress.current} / {reviewProgress.total}</span>
                 )}

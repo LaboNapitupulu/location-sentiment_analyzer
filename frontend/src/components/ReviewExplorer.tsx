@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { 
   Search, 
   Filter, 
@@ -67,6 +67,13 @@ export function ReviewExplorer({
   const [visibleCount, setVisibleCount] = useState(10)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [expandedTranslations, setExpandedTranslations] = useState<Record<string, boolean>>({})
+
+  // Keywords are picked above this list, so without scrolling the click would
+  // appear to do nothing.
+  const sectionRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (selectedKeyword) sectionRef.current?.scrollIntoView?.({ block: 'start' })
+  }, [selectedKeyword])
 
   // Set of anomaly IDs or signature texts
   const anomalyKeySet = useMemo(() => {
@@ -150,14 +157,14 @@ export function ReviewExplorer({
   }
 
   return (
-    <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl p-6 sm:p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-elevated dark:shadow-elevated-dark">
+    <div ref={sectionRef} className="scroll-mt-4 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl p-6 sm:p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-elevated dark:shadow-elevated-dark">
       {/* Header and Sentiment Tabs */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800/80">
         <div>
           <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
             Review Explorer
           </h3>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
             Filter, search, and inspect all {reviews.length} analyzed customer reviews
           </p>
         </div>
@@ -171,12 +178,13 @@ export function ReviewExplorer({
               <button
                 key={tab}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => {
                   setActiveTab(tab)
                   setVisibleCount(10)
                 }}
                 className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex-1 md:flex-none justify-center",
+                  "flex items-center gap-1.5 min-h-11 lg:min-h-9 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex-1 md:flex-none justify-center",
                   isActive
                     ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
@@ -188,10 +196,10 @@ export function ReviewExplorer({
                 {tab === 'Anomalies' && <AlertTriangle className="w-3 h-3 text-amber-500" />}
                 <span>{tab}</span>
                 <span className={cn(
-                  "text-[10px] px-1.5 py-0.2 rounded-full",
+                  "text-xs px-1.5 rounded-full",
                   isActive
                     ? "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold"
-                    : "bg-slate-200/60 dark:bg-slate-700/60 text-slate-500 dark:text-slate-400"
+                    : "bg-slate-200/60 dark:bg-slate-700/60 text-slate-700 dark:text-slate-300"
                 )}>
                   {count}
                 </span>
@@ -208,13 +216,14 @@ export function ReviewExplorer({
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Search keywords or author in reviews..."
+            aria-label="Search reviews"
+            placeholder="Search text or author"
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value)
               setVisibleCount(10)
             }}
-            className="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl pl-9 pr-3.5 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-blue-500"
+            className="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl min-h-11 pl-9 pr-3.5 py-2 text-base sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-600 dark:placeholder:text-slate-400 outline-none focus:border-blue-500"
           />
         </div>
 
@@ -228,7 +237,7 @@ export function ReviewExplorer({
               setRatingFilter(val)
               setVisibleCount(10)
             }}
-            className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+            className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl min-h-11 px-3 py-2 text-base sm:text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
             aria-label="Filter by star rating"
           >
             <option value="all">All Stars</option>
@@ -243,7 +252,7 @@ export function ReviewExplorer({
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as any)}
-            className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+            className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-xl min-h-11 px-3 py-2 text-base sm:text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
             aria-label="Sort reviews"
           >
             <option value="conf_desc">Highest AI Confidence</option>
@@ -262,7 +271,8 @@ export function ReviewExplorer({
           <button
             type="button"
             onClick={onClearKeyword}
-            className="ml-1 text-xs hover:text-blue-900 dark:hover:text-white font-bold"
+            aria-label="Clear keyword filter"
+            className="-my-1.5 -mr-3 inline-flex h-11 w-11 lg:h-9 lg:w-9 items-center justify-center text-xs hover:text-blue-900 dark:hover:text-white font-bold"
           >
             ✕
           </button>
@@ -270,13 +280,13 @@ export function ReviewExplorer({
       )}
 
       {/* Results Count Summary */}
-      <div className="text-xs text-slate-400 dark:text-slate-500 mb-4 font-medium">
+      <div role="status" className="text-xs text-slate-600 dark:text-slate-400 mb-4 font-medium">
         Showing {displayedReviews.length} of {filteredReviews.length} matching reviews
       </div>
 
       {/* Reviews List */}
       {displayedReviews.length === 0 ? (
-        <div className="py-12 text-center text-slate-400 dark:text-slate-500">
+        <div className="py-12 text-center text-slate-600 dark:text-slate-400">
           <p className="text-sm font-semibold">No reviews match the selected filters.</p>
           <button
             type="button"
@@ -286,7 +296,7 @@ export function ReviewExplorer({
               setRatingFilter('all')
               onClearKeyword?.()
             }}
-            className="mt-3 text-xs text-blue-600 dark:text-blue-400 font-semibold hover:underline"
+            className="mt-3 min-h-11 text-xs text-blue-600 dark:text-blue-400 font-semibold hover:underline"
           >
             Reset all filters
           </button>
@@ -315,20 +325,20 @@ export function ReviewExplorer({
                 {/* Review Header: Stars, Author, Date, Sentiment & Anomaly Badge */}
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div className="flex items-center gap-2.5">
-                    <span className="text-amber-500 font-extrabold text-sm sm:text-base tracking-widest">
+                    <span aria-hidden={review.rating !== null} className="text-amber-600 dark:text-amber-500 font-extrabold text-sm sm:text-base tracking-widest">
                       {renderStars(review.rating)}
                     </span>
                     {review.rating !== null && (
                       <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                        {review.rating}.0
+                        {review.rating}.0<span className="sr-only"> out of 5 stars</span>
                       </span>
                     )}
-                    <span className="text-slate-300 dark:text-slate-700">·</span>
+                    <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
                     <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                       {review.author || 'Google User'}
                     </span>
                     {review.date && (
-                      <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                      <span className="text-xs text-slate-600 dark:text-slate-400">
                         ({formatReviewDate(review.date)})
                       </span>
                     )}
@@ -337,7 +347,7 @@ export function ReviewExplorer({
                   <div className="flex items-center gap-2">
                     {/* Anomaly Badge */}
                     {isAnomaly && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">
                         <AlertTriangle className="w-3 h-3" />
                         Rating Divergence
                       </span>
@@ -356,14 +366,14 @@ export function ReviewExplorer({
                       {review.sentiment === 'Negative' && <ThumbsDown className="w-3 h-3" />}
                       {review.sentiment === 'Neutral' && <Minus className="w-3 h-3" />}
                       <span>{review.sentiment}</span>
-                      <span className="opacity-70 text-[10px]">({Math.round(review.confidence * 100)}%)</span>
+                      <span className="font-medium">({Math.round(review.confidence * 100)}%)</span>
                     </span>
 
                     {/* Copy Button */}
                     <button
                       type="button"
                       onClick={() => copyReviewText(reviewId, review.text)}
-                      className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/50 transition-colors"
+                      className="inline-flex h-11 w-11 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/50 transition-colors"
                       title="Copy review text"
                       aria-label="Copy review text"
                     >
@@ -383,11 +393,12 @@ export function ReviewExplorer({
 
                 {/* Translation Accordion Toggle */}
                 {hasTranslation && (
-                  <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/60">
+                  <div className="mt-2 pt-1 border-t border-slate-100 dark:border-slate-800/60">
                     <button
                       type="button"
+                      aria-expanded={isExpanded}
                       onClick={() => toggleTranslation(reviewId)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                      className="inline-flex min-h-11 lg:min-h-9 items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                     >
                       <Languages className="w-3.5 h-3.5" />
                       <span>{isExpanded ? 'Hide English Translation' : 'View English Translation'}</span>
@@ -421,7 +432,7 @@ export function ReviewExplorer({
           <button
             type="button"
             onClick={() => setVisibleCount((prev) => prev + 10)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+            className="inline-flex items-center gap-2 min-h-11 px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors"
           >
             Load 10 more reviews ({filteredReviews.length - visibleCount} remaining)
           </button>

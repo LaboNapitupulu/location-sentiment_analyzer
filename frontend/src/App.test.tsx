@@ -30,11 +30,11 @@ const complete = (meta = {}) => ({
 })
 
 const analyzeCalls = () => requested.filter((url) => url.includes('/api/analyze'))
-const input = () => screen.getByRole<HTMLInputElement>('textbox', { name: /google maps link/i })
+const input = () => screen.getByRole<HTMLInputElement>('combobox', { name: /google maps link/i })
 
 function submit(value: string) {
   fireEvent.change(input(), { target: { value } })
-  fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+  fireEvent.click(screen.getByRole('button', { name: /^(Search|Analyze)$/ }))
 }
 
 beforeEach(() => {
@@ -127,9 +127,43 @@ test('searching a place name picks the first suggestion', async () => {
   await screen.findByRole('option')
   fireEvent.click(screen.getByRole('button', { name: 'Search' }))
 
-  await waitFor(() => expect(input().value).toBe(MAPS_URL))
+  const analyzeButton = await screen.findByRole('button', { name: 'Analyze reviews' })
+  expect(input().value).toBe('Monas')
+  expect(document.activeElement).toBe(analyzeButton)
   expect(analyzeCalls()).toHaveLength(0)
   expect(screen.queryByRole('alert')).toBeNull()
+
+  fireEvent.click(analyzeButton)
+  await screen.findByText('Showing 1 of 1 matching reviews')
+  expect(analyzeCalls()).toEqual([expect.stringContaining(encodeURIComponent(MAPS_URL))])
+  expect(screen.queryByRole('button', { name: 'Analyze reviews' })).toBeNull()
+})
+
+test('editing the name after picking a place starts a new search', async () => {
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'Monas' }))
+  fireEvent.click(await screen.findByRole('option'))
+  await screen.findByRole('button', { name: 'Analyze reviews' })
+
+  fireEvent.change(input(), { target: { value: 'Borobudur' } })
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Analyze reviews' })).toBeNull())
+  screen.getByRole('button', { name: 'Search' })
+  await screen.findByRole('option')
+  expect(analyzeCalls()).toHaveLength(0)
+})
+
+test('suggestions can be used from the keyboard and closed with Escape', async () => {
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'Monas' }))
+  const option = await screen.findByRole('option')
+
+  fireEvent.keyDown(input(), { key: 'ArrowDown' })
+  expect(input().getAttribute('aria-activedescendant')).toBe(option.id)
+  expect(input().getAttribute('aria-controls')).toBe(screen.getByRole('listbox').id)
+
+  fireEvent.keyDown(input(), { key: 'Escape' })
+  expect(input().getAttribute('aria-expanded')).toBe('false')
+  await waitFor(() => expect(screen.queryByRole('option')).toBeNull())
 })
 
 test('every warning stays visible, including the language fallback', async () => {
@@ -158,7 +192,12 @@ test('a keyword shows exactly the reviews it was found in', async () => {
   render(<App />)
   submit(MAPS_URL)
 
-  fireEvent.click(await screen.findByRole('button', { name: /^tidak ramah/ }))
+  const scrollIntoView = vi.fn()
+  Element.prototype.scrollIntoView = scrollIntoView
+  const keyword = await screen.findByRole('button', { name: /^tidak ramah/ })
+  fireEvent.click(keyword)
+  expect(keyword.getAttribute('aria-pressed')).toBe('true')
+  expect(scrollIntoView).toHaveBeenCalled()
   screen.getByText('Showing 1 of 1 matching reviews')
   screen.getByText(/Staf gak ramah/)
 })
