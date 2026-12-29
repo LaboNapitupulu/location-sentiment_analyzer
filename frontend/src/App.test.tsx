@@ -185,3 +185,28 @@ test('OpenStreetMap and photo licenses are credited', async () => {
   expect(screen.getByRole('link', { name: 'Ani' }).getAttribute('href')).toContain('commons.wikimedia.org')
   expect(screen.getByRole('link', { name: 'CC BY-SA 4.0' }).getAttribute('href')).toContain('creativecommons.org')
 })
+
+test('the sample analysis works without a backend and is labelled as sample data', async () => {
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'See a sample analysis' }))
+
+  await screen.findByText(/invented reviews of an invented place/i)
+  screen.getByText(/of 24 matching reviews/)
+  expect(requested).toEqual([])
+
+  submit(MAPS_URL)
+  await screen.findByText('Showing 1 of 1 matching reviews')
+  expect(screen.queryByText(/invented reviews of an invented place/i)).toBeNull()
+})
+
+test('an unreachable server points to the sample analysis', async () => {
+  analyze = async () => { throw new TypeError('Failed to fetch') }
+  render(<App />)
+  submit(MAPS_URL)
+
+  await screen.findByText('Server unavailable')
+  screen.getByText(/open the sample analysis/i)
+  fireEvent.click(screen.getByRole('button', { name: 'See a sample analysis' }))
+  await screen.findByText(/invented reviews of an invented place/i)
+  await waitFor(() => expect(screen.queryByText('Server unavailable')).toBeNull())
+})

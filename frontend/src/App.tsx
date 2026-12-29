@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Clock3, Info, ShieldAlert, Sun, Moon } from 'lucide-react'
+import { Clock3, FlaskConical, Info, ShieldAlert, Sun, Moon } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 
 import { DynamicBackground } from './components/DynamicBackground'
@@ -10,34 +10,9 @@ import { PlacePreview, type PlaceDetails } from './components/PlacePreview'
 import { AnalyticsKPIHeader } from './components/AnalyticsKPIHeader'
 import { SentimentChart } from './components/SentimentChart'
 import { ReviewExplorer } from './components/ReviewExplorer'
-import type { Review, Sentiment } from './components/ReviewCard'
+import type { Keyword, ResultData, Review, Stats } from './types'
 import { cn } from './lib/utils'
 
-
-type Stats = Record<Sentiment, number>
-export type Keyword = { text: string; value: number; review_ids: string[] }
-
-export type ResultData = {
-  status: 'Complete'
-  stats: Stats
-  reviews: Review[]
-  anomalies: Review[]
-  keywords: Keyword[]
-  keyword_groups?: {
-    positive: Keyword[]
-    negative: Keyword[]
-  }
-  meta: {
-    analyzed_count: number
-    requested_count: number
-    model_id: string
-    translation_model_id?: string
-    translated_review_count?: number
-    multilingual_fallback_count?: number
-    source: string
-    stateless: boolean
-  }
-}
 
 type StreamMessage = {
   status?: string
@@ -111,6 +86,9 @@ const CONNECTION_LOST: Notice = {
   message: 'The connection closed before the analysis finished. Please try again.',
   tone: 'error',
 }
+
+// Set by backend/scripts/build_demo.py in frontend/src/demo/analysis.json.
+const SAMPLE_SOURCE = 'Sample data'
 
 function App() {
   const [input, setInput] = useState('')
@@ -197,7 +175,7 @@ function App() {
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return
         setSuggestions([])
-        setSuggestionsError('Place search is temporarily unavailable. You can still paste a Google Maps link.')
+        setSuggestionsError('Place search is temporarily unavailable. The review server may be offline.')
       } finally {
         if (!controller.signal.aborted) setSuggestionsLoading(false)
       }
@@ -400,7 +378,7 @@ function App() {
       if (error.name !== 'AbortError' && !isFinishedRef.current) {
         fail(receivedData ? CONNECTION_LOST : {
           title: 'Server unavailable',
-          message: 'The review server cannot be reached. It may be offline or under maintenance. Please try again later.',
+          message: 'The review server cannot be reached. It may be offline or under maintenance. Try again later, or open the sample analysis to see how results look.',
           tone: 'error',
         })
       }
@@ -420,6 +398,26 @@ function App() {
     setReviewProgress(null)
     setSelectedKeyword(null)
   }
+
+  const showSample = async () => {
+    const currentRun = abortControllerRef.current
+    placesAbortControllerRef.current?.abort()
+    try {
+      const sample = (await import('./demo/analysis.json')).default as unknown as ResultData
+      // An analysis started while the sample was loading takes precedence.
+      if (abortControllerRef.current !== currentRun) return
+      clearResults()
+      setResultData(sample)
+    } catch {
+      setNotice({
+        title: 'Sample unavailable',
+        message: 'The sample analysis could not be loaded. Reload the page and try again.',
+        tone: 'error',
+      })
+    }
+  }
+
+  const isSample = resultData?.meta.source === SAMPLE_SOURCE
 
   return (
     <main className="min-h-screen relative bg-white dark:bg-[#202124] text-[#202124] dark:text-[#e8eaed] flex flex-col items-center pt-16 pb-24 font-sans transition-colors duration-300 selection:bg-[#4285F4]/20 selection:text-[#1a73e8] overflow-x-hidden">
@@ -492,6 +490,16 @@ function App() {
           suggestionsProvider={suggestionsProvider}
           selectSuggestion={selectSuggestion}
         />
+
+        {!isLoading && !isSample && (
+          <button
+            type="button"
+            onClick={() => void showSample()}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#1a73e8] dark:text-[#8ab4f8] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4285F4]"
+          >
+            <FlaskConical className="w-4 h-4" aria-hidden="true" /> See a sample analysis
+          </button>
+        )}
 
         <AnimatePresence mode="popLayout">
           {selectedPlace && (
@@ -596,6 +604,16 @@ function App() {
             transition={{ duration: 0.8, delay: 0.2, type: 'spring' }}
             className="relative z-10 w-full max-w-[85rem] mt-12 sm:mt-24 px-4 sm:px-8 mb-24"
           >
+            {isSample && (
+              <p
+                role="status"
+                className="mb-6 rounded-2xl border border-[#d2e3fc] dark:border-[#5f6368] bg-[#e8f0fe] dark:bg-[#303134] p-4 text-sm text-[#202124] dark:text-[#e8eaed]"
+              >
+                <strong>Sample data.</strong> These are invented reviews of an invented place, not Google Maps content.
+                The sentiment, keywords and translations are real model output, mistakes included.
+              </p>
+            )}
+
             <AnalyticsKPIHeader 
               resultData={resultData} 
               place={selectedPlace} 

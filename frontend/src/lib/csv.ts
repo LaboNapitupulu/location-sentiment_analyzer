@@ -1,4 +1,4 @@
-import type { Review } from '../components/ReviewCard'
+import type { Review } from '../types'
 
 const HEADERS = [
   'Review ID', 'Author', 'Rating', 'Sentiment', 'Confidence', 'Date', 'Original Text', 'English Translation',

@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { reviewsToCsv } from '../lib/csv'
 import { cn } from '../lib/utils'
-import type { ResultData } from '../App'
+import type { ResultData } from '../types'
 import type { PlaceDetails } from './PlacePreview'
 
 type AnalyticsKPIHeaderProps = {
@@ -23,6 +23,8 @@ type AnalyticsKPIHeaderProps = {
 
 export function AnalyticsKPIHeader({ resultData, place, onClear }: AnalyticsKPIHeaderProps) {
   const [copied, setCopied] = useState(false)
+  const isGoogleData = resultData.meta.source === 'Google Maps'
+  const venue = place?.display_name || (isGoogleData ? 'Analysis Overview' : resultData.meta.source)
 
   // Calculate metrics
   const { netScore, positivePct, negativePct, neutralPct, avgRating, totalRated } = useMemo(() => {
@@ -54,9 +56,7 @@ export function AnalyticsKPIHeader({ resultData, place, onClear }: AnalyticsKPIH
     const blob = new Blob([reviewsToCsv(resultData.reviews)], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
-    const filename = place?.display_name 
-      ? `sentiment_${place.display_name.replace(/[^a-zA-Z0-9]/g, '_')}.csv` 
-      : 'sentiment_analysis.csv'
+    const filename = `sentiment_${venue.replace(/[^a-zA-Z0-9]/g, '_')}.csv`
     link.setAttribute('href', url)
     link.setAttribute('download', filename)
     document.body.appendChild(link)
@@ -66,7 +66,6 @@ export function AnalyticsKPIHeader({ resultData, place, onClear }: AnalyticsKPIH
   }
 
   const copySummary = async () => {
-    const venue = place?.display_name || 'Location'
     const summary = [
       `📊 Sentiment Summary: ${venue}`,
       `Total Reviews: ${resultData.meta.analyzed_count}`,
@@ -93,7 +92,7 @@ export function AnalyticsKPIHeader({ resultData, place, onClear }: AnalyticsKPIH
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              {place?.display_name || 'Analysis Overview'}
+              {venue}
             </h2>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
               {resultData.meta.analyzed_count} Reviews

@@ -20,5 +20,6 @@ URL ngrok bawaan; URL tunnel deployment harus diberikan secara eksplisit.
 
 ```powershell
 npm run lint
+npm test
 npm run build
 ```

@@ -1,0 +1,540 @@
+{
+  "status": "Complete",
+  "stage": "complete",
+  "progress": 100,
+  "stats": {
+    "Positive": 14,
+    "Negative": 9,
+    "Neutral": 1
+  },
+  "reviews": [
+    {
+      "review_id": "sample-1",
+      "author": "R*** A****",
+      "date": "2 hari lalu",
+      "rating": 5,
+      "text": "Kopinya enak dan pelayanannya ramah. Tempat duduknya nyaman untuk kerja, wifi juga kencang.",
+      "sentiment": "Positive",
+      "confidence": 0.998295,
+      "translation_en": "The coffee was good and the service was friendly. The seat is comfortable for work, the wifi is loud."
+    },
+    {
+      "review_id": "sample-2",
+      "author": "D*** P******",
+      "date": "3 hari lalu",
+      "rating": 1,
+      "text": "Pelayanan lambat sekali, pesan kopi susu nunggu 40 menit. Kasirnya juga gak ramah.",
+      "sentiment": "Negative",
+      "confidence": 0.997914,
+      "translation_en": "The service is slow, order a milk coffee for 40 minutes. The cashier's not very nice either."
+    },
+    {
+      "review_id": "sample-3",
+      "author": "S*** M*****",
+      "date": "4 hari lalu",
+      "rating": 4,
+      "text": "Suasana tenang, cocok buat nugas. Kopi susu gula arennya enak.",
+      "sentiment": "Positive",
+      "confidence": 0.997872
+    },
+    {
+      "review_id": "sample-4",
+      "author": "J**** T*****",
+      "date": "5 hari lalu",
+      "rating": 5,
+      "text": "Great coffee and friendly staff. The garden area is lovely in the evening.",
+      "sentiment": "Positive",
+      "confidence": 0.9385
+    },
+    {
+      "review_id": "sample-5",
+      "author": "A*** W*****",
+      "date": "seminggu lalu",
+      "rating": 2,
+      "text": "Parkirnya sempit dan susah. Makanan datang sudah dingin.",
+      "sentiment": "Negative",
+      "confidence": 0.995769
+    },
+    {
+      "review_id": "sample-6",
+      "author": "N*** K*****",
+      "date": "seminggu lalu",
+      "rating": 5,
+      "text": "Tempatnya bersih, pelayanannya cepat, harganya juga terjangkau. Pasti balik lagi.",
+      "sentiment": "Positive",
+      "confidence": 0.998125,
+      "translation_en": "It's clean, it's fast, it's affordable. Must have come back."
+    },
+    {
+      "review_id": "sample-7",
+      "author": "B*** S******",
+      "date": "seminggu lalu",
+      "rating": 3,
+      "text": "Kopinya biasa saja, harga standar seperti kedai lain.",
+      "sentiment": "Negative",
+      "confidence": 0.993557
+    },
+    {
+      "review_id": "sample-8",
+      "author": "L*** H*****",
+      "date": "2 minggu lalu",
+      "rating": 1,
+      "text": "Toiletnya kotor dan bau. Meja lengket, tidak bersih sama sekali.",
+      "sentiment": "Negative",
+      "confidence": 0.99755,
+      "translation_en": "It's dirty and it stinks. Sticky table, not clean at all."
+    },
+    {
+      "review_id": "sample-9",
+      "author": "F*** R*****",
+      "date": "2 minggu lalu",
+      "rating": 5,
+      "text": "Kecewa berat, pesanan salah dua kali dan tidak ada permintaan maaf dari pelayan.",
+      "sentiment": "Negative",
+      "confidence": 0.997615,
+      "translation_en": "Heavy disappointment, orders were wrong twice and no apology from the waiter."
+    },
+    {
+      "review_id": "sample-10",
+      "author": "M*** Y*****",
+      "date": "2 minggu lalu",
+      "rating": 4,
+      "text": "Kopi enak, kuenya juga enak. Suasana nyaman walau agak ramai di akhir pekan.",
+      "sentiment": "Positive",
+      "confidence": 0.998209,
+      "translation_en": "It's good coffee, it's good cake. It's nice to be a little crowded on the weekends."
+    },
+    {
+      "review_id": "sample-11",
+      "author": "P**** L***",
+      "date": "2 minggu lalu",
+      "rating": 2,
+      "text": "The coffee was cold and the waiter was rude. Very disappointing for the price.",
+      "sentiment": "Negative",
+      "confidence": 0.960975
+    },
+    {
+      "review_id": "sample-12",
+      "author": "I*** G*****",
+      "date": "3 minggu lalu",
+      "rating": 5,
+      "text": "Baristanya ramah dan sabar menjelaskan jenis kopi. Kopi manual brew terbaik di sini.",
+      "sentiment": "Positive",
+      "confidence": 0.994634
+    },
+    {
+      "review_id": "sample-13",
+      "author": "T*** N*****",
+      "date": "3 minggu lalu",
+      "rating": 4,
+      "text": "Tempat nyaman, musiknya tidak terlalu keras. Colokan listrik banyak.",
+      "sentiment": "Positive",
+      "confidence": 0.991865
+    },
+    {
+      "review_id": "sample-14",
+      "author": "E*** S*****",
+      "date": "3 minggu lalu",
+      "rating": 1,
+      "text": "Harga mahal tapi porsinya kecil. Rasanya gak enak, kopinya terlalu pahit.",
+      "sentiment": "Negative",
+      "confidence": 0.996709,
+      "translation_en": "It's expensive but it's a small portion. It tastes bad, the coffee's too bitter."
+    },
+    {
+      "review_id": "sample-15",
+      "author": "H*** B*****",
+      "date": "sebulan lalu",
+      "rating": 5,
+      "text": "Taman belakangnya bagus, anak-anak senang bermain. Pelayanan ramah.",
+      "sentiment": "Positive",
+      "confidence": 0.997183
+    },
+    {
+      "review_id": "sample-16",
+      "author": "C*** D*****",
+      "date": "sebulan lalu",
+      "rating": 3,
+      "text": "Buka jam 8 pagi sampai jam 10 malam. Ada menu makan siang.",
+      "sentiment": "Positive",
+      "confidence": 0.888111
+    },
+    {
+      "review_id": "sample-17",
+      "author": "O*** F*****",
+      "date": "sebulan lalu",
+      "rating": 4,
+      "text": "Kue kejunya lembut dan enak. Pelayanan cepat walaupun sedang ramai.",
+      "sentiment": "Positive",
+      "confidence": 0.998111
+    },
+    {
+      "review_id": "sample-18",
+      "author": "K*** V*****",
+      "date": "sebulan lalu",
+      "rating": 2,
+      "text": "AC mati waktu saya datang, panas sekali. Pelayan juga lambat menanggapi.",
+      "sentiment": "Negative",
+      "confidence": 0.996205
+    },
+    {
+      "review_id": "sample-19",
+      "author": "G*** Z*****",
+      "date": "2 bulan lalu",
+      "rating": 1,
+      "text": "Pelayanannya ramah, kopinya enak, dan tempatnya bersih sekali. Sangat puas!",
+      "sentiment": "Positive",
+      "confidence": 0.997933,
+      "translation_en": "The service was friendly, the coffee was good, and the place was very clean. So satisfied!"
+    },
+    {
+      "review_id": "sample-20",
+      "author": "W*** U*****",
+      "date": "2 bulan lalu",
+      "rating": 5,
+      "text": "Suasananya nyaman dan tenang. Kopinya enak, harganya terjangkau.",
+      "sentiment": "Positive",
+      "confidence": 0.998124,
+      "translation_en": "It's nice and quiet. It's good coffee, it's affordable."
+    },
+    {
+      "review_id": "sample-21",
+      "author": "Y*** Q*****",
+      "date": "2 bulan lalu",
+      "rating": 2,
+      "text": "Wifi sering putus dan parkir penuh. Tidak nyaman untuk kerja.",
+      "sentiment": "Negative",
+      "confidence": 0.996855,
+      "translation_en": "Wi-Fi often breaks up and parks full. It's uncomfortable for work."
+    },
+    {
+      "review_id": "sample-22",
+      "author": "V*** J*****",
+      "date": "3 bulan lalu",
+      "rating": 4,
+      "text": "Nice place to work, fast wifi and good food. Parking is a bit difficult.",
+      "sentiment": "Positive",
+      "confidence": 0.430423
+    },
+    {
+      "review_id": "sample-23",
+      "author": "Z*** E*****",
+      "date": "3 bulan lalu",
+      "rating": 5,
+      "text": "Mantap! Kopinya enak, tempatnya bersih, stafnya ramah.",
+      "sentiment": "Positive",
+      "confidence": 0.99828,
+      "translation_en": "Great! The coffee is good, the place is clean, the staff are friendly."
+    },
+    {
+      "review_id": "sample-24",
+      "author": "U*** I*****",
+      "date": "3 bulan lalu",
+      "rating": 3,
+      "text": "Saya datang hari Minggu sore bersama keluarga, pesan dua kopi dan satu teh.",
+      "sentiment": "Neutral",
+      "confidence": 0.992251
+    }
+  ],
+  "anomalies": [
+    {
+      "review_id": "sample-9",
+      "author": "F*** R*****",
+      "date": "2 minggu lalu",
+      "rating": 5,
+      "text": "Kecewa berat, pesanan salah dua kali dan tidak ada permintaan maaf dari pelayan.",
+      "sentiment": "Negative",
+      "confidence": 0.997615,
+      "translation_en": "Heavy disappointment, orders were wrong twice and no apology from the waiter."
+    },
+    {
+      "review_id": "sample-19",
+      "author": "G*** Z*****",
+      "date": "2 bulan lalu",
+      "rating": 1,
+      "text": "Pelayanannya ramah, kopinya enak, dan tempatnya bersih sekali. Sangat puas!",
+      "sentiment": "Positive",
+      "confidence": 0.997933,
+      "translation_en": "The service was friendly, the coffee was good, and the place was very clean. So satisfied!"
+    }
+  ],
+  "keywords": [
+    {
+      "text": "kopi",
+      "value": 11,
+      "review_ids": [
+        "sample-1",
+        "sample-2",
+        "sample-3",
+        "sample-7",
+        "sample-10",
+        "sample-12",
+        "sample-14",
+        "sample-19",
+        "sample-20",
+        "sample-23",
+        "sample-24"
+      ]
+    },
+    {
+      "text": "enak",
+      "value": 7,
+      "review_ids": [
+        "sample-1",
+        "sample-3",
+        "sample-10",
+        "sample-17",
+        "sample-19",
+        "sample-20",
+        "sample-23"
+      ]
+    },
+    {
+      "text": "pelayanan",
+      "value": 6,
+      "review_ids": [
+        "sample-1",
+        "sample-2",
+        "sample-6",
+        "sample-15",
+        "sample-17",
+        "sample-19"
+      ]
+    },
+    {
+      "text": "ramah",
+      "value": 5,
+      "review_ids": [
+        "sample-1",
+        "sample-12",
+        "sample-15",
+        "sample-19",
+        "sample-23"
+      ]
+    },
+    {
+      "text": "nyaman",
+      "value": 4,
+      "review_ids": [
+        "sample-1",
+        "sample-10",
+        "sample-13",
+        "sample-20"
+      ]
+    },
+    {
+      "text": "harga",
+      "value": 4,
+      "review_ids": [
+        "sample-6",
+        "sample-7",
+        "sample-14",
+        "sample-20"
+      ]
+    },
+    {
+      "text": "wifi",
+      "value": 3,
+      "review_ids": [
+        "sample-1",
+        "sample-21",
+        "sample-22"
+      ]
+    },
+    {
+      "text": "suasana",
+      "value": 3,
+      "review_ids": [
+        "sample-3",
+        "sample-10",
+        "sample-20"
+      ]
+    },
+    {
+      "text": "datang",
+      "value": 3,
+      "review_ids": [
+        "sample-5",
+        "sample-18",
+        "sample-24"
+      ]
+    },
+    {
+      "text": "bersih",
+      "value": 3,
+      "review_ids": [
+        "sample-6",
+        "sample-19",
+        "sample-23"
+      ]
+    }
+  ],
+  "keyword_groups": {
+    "positive": [
+      {
+        "text": "kopi",
+        "value": 7,
+        "review_ids": [
+          "sample-1",
+          "sample-3",
+          "sample-10",
+          "sample-12",
+          "sample-19",
+          "sample-20",
+          "sample-23"
+        ]
+      },
+      {
+        "text": "enak",
+        "value": 7,
+        "review_ids": [
+          "sample-1",
+          "sample-3",
+          "sample-10",
+          "sample-17",
+          "sample-19",
+          "sample-20",
+          "sample-23"
+        ]
+      },
+      {
+        "text": "pelayanan",
+        "value": 5,
+        "review_ids": [
+          "sample-1",
+          "sample-6",
+          "sample-15",
+          "sample-17",
+          "sample-19"
+        ]
+      },
+      {
+        "text": "ramah",
+        "value": 5,
+        "review_ids": [
+          "sample-1",
+          "sample-12",
+          "sample-15",
+          "sample-19",
+          "sample-23"
+        ]
+      },
+      {
+        "text": "nyaman",
+        "value": 4,
+        "review_ids": [
+          "sample-1",
+          "sample-10",
+          "sample-13",
+          "sample-20"
+        ]
+      },
+      {
+        "text": "suasana",
+        "value": 3,
+        "review_ids": [
+          "sample-3",
+          "sample-10",
+          "sample-20"
+        ]
+      },
+      {
+        "text": "bersih",
+        "value": 3,
+        "review_ids": [
+          "sample-6",
+          "sample-19",
+          "sample-23"
+        ]
+      },
+      {
+        "text": "wifi",
+        "value": 2,
+        "review_ids": [
+          "sample-1",
+          "sample-22"
+        ]
+      }
+    ],
+    "negative": [
+      {
+        "text": "kopi",
+        "value": 3,
+        "review_ids": [
+          "sample-2",
+          "sample-7",
+          "sample-14"
+        ]
+      },
+      {
+        "text": "lambat",
+        "value": 2,
+        "review_ids": [
+          "sample-2",
+          "sample-18"
+        ]
+      },
+      {
+        "text": "parkir",
+        "value": 2,
+        "review_ids": [
+          "sample-5",
+          "sample-21"
+        ]
+      },
+      {
+        "text": "datang",
+        "value": 2,
+        "review_ids": [
+          "sample-5",
+          "sample-18"
+        ]
+      },
+      {
+        "text": "harga",
+        "value": 2,
+        "review_ids": [
+          "sample-7",
+          "sample-14"
+        ]
+      },
+      {
+        "text": "pelayan",
+        "value": 2,
+        "review_ids": [
+          "sample-9",
+          "sample-18"
+        ]
+      },
+      {
+        "text": "pelayanan",
+        "value": 1,
+        "review_ids": [
+          "sample-2"
+        ]
+      },
+      {
+        "text": "pesan",
+        "value": 1,
+        "review_ids": [
+          "sample-2"
+        ]
+      }
+    ]
+  },
+  "meta": {
+    "analyzed_count": 24,
+    "requested_count": 24,
+    "model_id": "mdhugol/indonesia-bert-sentiment-classification",
+    "multilingual_model_id": "cardiffnlp/twitter-xlm-roberta-base-sentiment",
+    "language_counts": {
+      "id": 21,
+      "multilingual": 3
+    },
+    "multilingual_fallback_count": 0,
+    "translation_model_id": "Helsinki-NLP/opus-mt-id-en",
+    "translated_review_count": 11,
+    "source": "Sample data",
+    "stateless": true
+  }
+}

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import type { Review } from '../components/ReviewCard'
+import type { Review } from '../types'
 import { reviewsToCsv } from './csv'
 
 const review = (extra: Partial<Review>): Review => ({
