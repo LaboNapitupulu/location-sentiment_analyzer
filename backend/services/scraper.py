@@ -106,6 +106,9 @@ def _safe_google_photo_url(value: str) -> str | None:
         return None
     if not any(hostname.endswith(suffix) for suffix in GOOGLE_IMAGE_HOST_SUFFIXES):
         return None
+    # Account pictures live under /a/ and /a-/; never present a person as the place.
+    if parsed.path.startswith(("/a/", "/a-/")):
+        return None
     return cleaned
 
 
@@ -121,11 +124,11 @@ async def _extract_place_preview(page: Page) -> dict[str, Any] | None:
                 const attribute = (selector, name) =>
                     document.querySelector(selector)?.getAttribute(name)?.trim() || "";
 
+                // Only the header photo and the place's own gallery. Other images on
+                // the page belong to reviewers or to nearby places.
                 const imageSelectors = [
                     "button[jsaction*='heroHeaderImage'] img",
-                    "button[jsaction*='pane.heroHeaderImage'] img",
-                    "img[src*='googleusercontent.com']",
-                    "img[src*='ggpht.com']",
+                    "button.K4UgGe img[src*='googleusercontent.com']",
                 ];
                 let photoUrl = "";
                 for (const selector of imageSelectors) {
@@ -172,10 +175,10 @@ async def _extract_place_preview(page: Page) -> dict[str, Any] | None:
     current_url = str(raw.get("canonicalUrl") or page.url).strip()
     if not current_url.startswith("https://"):
         current_url = page.url
+    # The pin (!3d, !4d) marks the place; the @ pair is only the centre of the view.
     coordinate_match = re.search(
-        r"@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)",
-        page.url,
-    )
+        r"!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)", page.url
+    ) or re.search(r"@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)", page.url)
     latitude = float(coordinate_match.group(1)) if coordinate_match else None
     longitude = float(coordinate_match.group(2)) if coordinate_match else None
 

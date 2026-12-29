@@ -96,6 +96,45 @@ class ScraperDOMTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await scraper._select_first_place(self.page))
         self.assertIn("www.google.com/maps/search", self.page.url)
 
+    async def _preview(self, images: str) -> dict:
+        async def respond(route) -> None:
+            await route.fulfill(
+                content_type="text/html", body=f'<h1 class="DUwDvf">Taman Contoh</h1>{images}'
+            )
+
+        await self.page.route("**/*", respond)
+        await self.page.goto(
+            "https://www.google.com/maps/place/Taman/@-6.1,106.1,17z/data=!8m2!3d-6.25!4d106.75"
+        )
+        return await scraper._extract_place_preview(self.page)
+
+    async def test_place_photo_is_never_a_person_or_another_place(self) -> None:
+        reviewer = (
+            '<button jsaction="pane.x.review.reviewerLink">'
+            '<img src="https://lh3.googleusercontent.com/a-/orang=w36-h36"></button>'
+        )
+        other_place = '<img src="https://lh3.googleusercontent.com/grass-cs/lain=w156-h114">'
+        gallery = (
+            '<button class="K4UgGe">'
+            '<img src="https://lh3.googleusercontent.com/gps-cs-s/taman=w397-h298"></button>'
+        )
+        preview = await self._preview(reviewer + other_place)
+        self.assertIsNone(preview["photo_url"])
+        # The map shown instead marks the place, not the centre of the view.
+        self.assertEqual((preview["latitude"], preview["longitude"]), (-6.25, 106.75))
+
+        preview = await self._preview(reviewer + other_place + gallery)
+        self.assertEqual(
+            preview["photo_url"], "https://lh3.googleusercontent.com/gps-cs-s/taman=w397-h298"
+        )
+
+    async def test_account_picture_in_the_photo_header_is_rejected(self) -> None:
+        preview = await self._preview(
+            '<button jsaction="pane.heroHeaderImage">'
+            '<img src="https://lh3.googleusercontent.com/a/orang=w36-h36"></button>'
+        )
+        self.assertIsNone(preview["photo_url"])
+
     async def test_owner_reply_is_not_read_as_the_review(self) -> None:
         reviews = await self._extract(
             review_block("a", 1, reply="Terima kasih atas ulasan luar biasa Anda!")
