@@ -25,7 +25,7 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m playwright install --with-deps chromium
       - run: python -m unittest discover -s tests -v
-      - run: python -m compileall -q -f config.py main.py services tests
+      - run: python -m compileall -q -f . -x '[.]venv'
 
   frontend:
     runs-on: ubuntu-latest

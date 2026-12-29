@@ -15,6 +15,7 @@ from sse_starlette.sse import EventSourceResponse
 from config import settings
 from services.analysis import build_statistics, enrich_reviews, find_anomalies
 from services.free_places import autocomplete_free_places, get_free_place_details
+from services.maps_url import InvalidMapsInput, build_scrape_target
 from services.nlp import ModelUnavailableError, nlp_analyzer
 from services.places import (
     PlacesAPIError,
@@ -22,11 +23,7 @@ from services.places import (
     get_place_details,
     get_place_photo,
 )
-from services.scraper import (
-    InvalidMapsInput,
-    build_scrape_target,
-    scrape_google_maps_reviews,
-)
+from services.scraper import scrape_google_maps_reviews
 from services.translation import english_translator
 
 

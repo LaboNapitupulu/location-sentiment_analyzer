@@ -3,7 +3,7 @@ import hashlib
 import re
 import traceback
 import urllib.parse
-from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, AsyncIterator
 
 from playwright.async_api import (
@@ -18,7 +18,18 @@ from playwright.async_api import (
 )
 
 from config import settings
+from services.maps_url import (
+    InvalidMapsInput,
+    ScrapeTarget,
+    build_scrape_target,
+    is_google_host,
+    query_from_maps_url,
+)
 
+
+_EXTRACT_REVIEWS_JS = Path(__file__).with_name("extract_reviews.js").read_text(
+    encoding="utf-8"
+)
 
 REVIEW_BLOCK_SELECTOR = "div[data-review-id], div.jftiEf"
 SEARCH_RESULT_SELECTOR = "a.hfpxzc, a[href*='/maps/place/']"
@@ -42,21 +53,6 @@ SORT_BUTTON_SELECTORS = (
     "button[data-value='Sort']",
 )
 
-GOOGLE_BASE_DOMAINS = {
-    "google.com",
-    "google.co.id",
-    "google.co.uk",
-    "google.com.au",
-    "google.ca",
-    "google.de",
-    "google.fr",
-    "google.co.jp",
-    "google.co.kr",
-    "google.com.sg",
-    "google.com.my",
-}
-
-SHORT_MAP_HOSTS = {"maps.app.goo.gl", "goo.gl"}
 GOOGLE_IMAGE_HOST_SUFFIXES = (
     ".googleusercontent.com",
     ".ggpht.com",
@@ -76,23 +72,12 @@ PLACE_TYPE_TRANSLATIONS = {
 }
 
 
-class InvalidMapsInput(ValueError):
-    pass
-
-
 class ScrapeError(RuntimeError):
     pass
 
 
 class LimitedViewError(ScrapeError):
     pass
-
-
-@dataclass(frozen=True)
-class ScrapeTarget:
-    original: str
-    url: str
-    kind: str
 
 
 def review_identity(review: dict[str, Any]) -> str:
@@ -109,48 +94,6 @@ def review_identity(review: dict[str, Any]) -> str:
     )
     digest = hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()
     return f"generated-{digest[:24]}"
-
-
-def _is_google_host(hostname: str) -> bool:
-    host = hostname.lower().rstrip(".")
-    if host in SHORT_MAP_HOSTS:
-        return True
-    for prefix in ("", "www.", "maps."):
-        if host.startswith(prefix) and host.removeprefix(prefix) in GOOGLE_BASE_DOMAINS:
-            return True
-    return False
-
-
-def build_scrape_target(value: str) -> ScrapeTarget:
-    cleaned = value.strip()
-    if len(cleaned) < 2:
-        raise InvalidMapsInput("Paste a Google Maps place link.")
-    if len(cleaned) > 2048:
-        raise InvalidMapsInput("The input is too long.")
-
-    if re.match(r"^(?:www\.|maps\.)?google\.", cleaned, flags=re.IGNORECASE):
-        cleaned = f"https://{cleaned}"
-    elif cleaned.lower().startswith(("maps.app.goo.gl/", "goo.gl/maps/")):
-        cleaned = f"https://{cleaned}"
-
-    parsed = urllib.parse.urlparse(cleaned)
-    if parsed.scheme or parsed.netloc:
-        if parsed.scheme.lower() != "https":
-            raise InvalidMapsInput("The Google Maps link must use HTTPS.")
-        if parsed.username or parsed.password:
-            raise InvalidMapsInput("Links containing credentials are not allowed.")
-        hostname = (parsed.hostname or "").lower()
-        if not _is_google_host(hostname):
-            raise InvalidMapsInput("Only official Google Maps links are allowed.")
-        if hostname == "goo.gl" and not parsed.path.startswith("/maps"):
-            raise InvalidMapsInput("That goo.gl link is not a Google Maps link.")
-        if hostname not in SHORT_MAP_HOSTS and "/maps" not in parsed.path:
-            raise InvalidMapsInput("The Google link does not point to Google Maps.")
-        return ScrapeTarget(original=value, url=cleaned, kind="url")
-
-    raise InvalidMapsInput(
-        "The input must be an official Google Maps link, not a place name."
-    )
 
 
 def _safe_google_photo_url(value: str) -> str | None:
@@ -327,21 +270,6 @@ async def _has_place_heading(page: Page) -> bool:
     return False
 
 
-def _query_from_maps_url(url: str) -> str | None:
-    parsed = urllib.parse.urlparse(url)
-    segments = [segment for segment in parsed.path.split("/") if segment]
-    if "place" in segments:
-        index = segments.index("place")
-        if index + 1 < len(segments):
-            query = urllib.parse.unquote_plus(segments[index + 1]).strip()
-            if query:
-                return query
-    query_values = urllib.parse.parse_qs(parsed.query).get("query", [])
-    if query_values and query_values[0].strip():
-        return query_values[0].strip()
-    return None
-
-
 async def _navigate_with_retries(page: Page, url: str, attempts: int = 3) -> bool:
     retryable_markers = (
         "ERR_NETWORK_CHANGED",
@@ -361,7 +289,7 @@ async def _navigate_with_retries(page: Page, url: str, attempts: int = 3) -> boo
             # Google Maps can keep network activity alive after the useful DOM
             # has loaded. Continue when navigation already reached Google Maps.
             current_host = (urllib.parse.urlparse(page.url).hostname or "").lower()
-            if _is_google_host(current_host) and await page.locator("body").count() > 0:
+            if is_google_host(current_host) and await page.locator("body").count() > 0:
                 return False
         except PlaywrightError as exc:
             last_error = exc
@@ -641,121 +569,6 @@ async def _find_review_feed(page: Page) -> Locator | None:
     return None
 
 
-_EXTRACT_REVIEWS_JS = """
-(args) => {
-    let blocks = [...document.querySelectorAll(args.reviewSelector)];
-    const knownMarkup = blocks.length > 0;
-    const metadata = /local guide|\\d+\\s+(ulasan|foto|reviews?|photos?)\\b|(lalu|ago)$/i;
-    const isAfter = (node, marker) =>
-        Boolean(marker) && Boolean(
-            marker.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING
-        );
-    
-    // Fallback for new Google Maps DOM where data-review-id / jftiEf is missing
-    if (blocks.length === 0) {
-        const stars = [...document.querySelectorAll("span[role='img'][aria-label*='bintang'], span[role='img'][aria-label*='star']")];
-        blocks = stars.map(star => {
-            let parent = star.parentElement;
-            for (let i = 0; i < 8; i++) {
-                if (!parent) break;
-                // Review blocks usually contain date text and author text
-                if (parent.tagName === 'DIV' && parent.innerText && parent.innerText.length > 15) {
-                    const text = parent.innerText.toLowerCase();
-                    if (text.includes('lalu') || text.includes('ago') || text.includes('baru ini')) {
-                        // Return the topmost container that still looks like a single review (usually has a specific class length or isn't the whole feed)
-                        if (parent.parentElement && parent.parentElement.children.length > 2) {
-                             return parent;
-                        }
-                    }
-                }
-                parent = parent.parentElement;
-            }
-            return null;
-        }).filter(Boolean);
-        blocks = [...new Set(blocks)];
-    }
-
-    const results = [];
-    const seenElements = new Set();
-
-    for (const block of blocks) {
-        if (seenElements.has(block)) continue;
-        seenElements.add(block);
-
-        // A review without text can still carry an owner reply, which uses the
-        // same text class. Everything from the reply heading on is not a review.
-        const ownerReply = block.querySelector(".CDe7pd") ||
-            [...block.querySelectorAll("span, div")].find(element =>
-                /^(Respons dari pemilik|Response from the owner)/i.test(element.textContent.trim())
-            );
-
-        let text = "";
-        for (const selector of args.textSelectors) {
-            const element = [...block.querySelectorAll(selector)].find(
-                candidate => !isAfter(candidate, ownerReply)
-            );
-            const candidate = element?.innerText?.trim() || "";
-            if (candidate && !["Lainnya", "More"].includes(candidate)) {
-                text = candidate;
-                break;
-            }
-        }
-        // Longest-span fallback, only when Google's known markup is gone.
-        // With known markup, missing text means a rating-only review.
-        if (!text && !knownMarkup) {
-             const spans = [...block.querySelectorAll("span")]
-                 .filter(span => !isAfter(span, ownerReply));
-             let longest = "";
-             for (const span of spans) {
-                 const t = span.innerText?.trim() || "";
-                 if (t.length > longest.length && !t.includes("bintang") && !t.includes("star") && !metadata.test(t) && t.length > 10) {
-                     longest = t;
-                 }
-             }
-             if (longest.length > 15) text = longest;
-        }
-        if (!text) continue;
-
-        const ratingElement = block.querySelector(
-            "span[role='img'][aria-label*='bintang'], " +
-            "span[role='img'][aria-label*='star'], " +
-            "span.kvMYJc[aria-label], span[aria-label*='bintang'], span[aria-label*='star']"
-        );
-        const ratingLabel = ratingElement?.getAttribute("aria-label") || "";
-        const ratingMatch = ratingLabel.match(/([1-5])(?:[.,]\\d+)?/);
-        const rating = ratingMatch ? Number(ratingMatch[1]) : null;
-
-        const authorElement = block.querySelector(".d4r55, [class*='fontHeadlineSmall']") || block.querySelector("div[class*='title'], div[class*='name']");
-        const rawAuthor = authorElement?.innerText?.trim() || "Anonim";
-        const author = rawAuthor === "Anonim"
-            ? rawAuthor
-            : rawAuthor.split(/\\s+/).map(part => {
-                const characters = [...part];
-                return characters.length > 1
-                    ? characters[0] + "*".repeat(Math.min(characters.length - 1, 20))
-                    : part;
-            }).join(" ");
-
-        const dateElement = block.querySelector(".rsqaWe") || block.querySelector("span:not([aria-label])");
-        const date = dateElement?.innerText?.trim() || "";
-        const idElement = block.matches("[data-review-id]")
-            ? block
-            : block.querySelector("[data-review-id]");
-        const reviewId = idElement?.getAttribute("data-review-id") || null;
-
-        results.push({
-            review_id: reviewId,
-            author,
-            date,
-            rating,
-            text: text.slice(0, 5000),
-        });
-    }
-    return results;
-}
-"""
-
-
 async def _expand_visible_reviews(page: Page) -> None:
     try:
         await page.evaluate(
@@ -870,11 +683,11 @@ async def _run_scraper(
         await _wait_for_place_or_results(page)
 
         final_host = (urllib.parse.urlparse(page.url).hostname or "").lower()
-        if not _is_google_host(final_host) and final_host != "consent.google.com":
+        if not is_google_host(final_host) and final_host != "consent.google.com":
             raise ScrapeError("Google Maps redirected to a host that is not allowed.")
 
         if target.kind == "url" and not await _has_place_heading(page):
-            fallback_query = _query_from_maps_url(target.url)
+            fallback_query = query_from_maps_url(target.url)
             if fallback_query:
                 encoded_query = urllib.parse.quote(fallback_query, safe="")
                 fallback_url = f"https://www.google.com/maps/search/{encoded_query}?hl=id"

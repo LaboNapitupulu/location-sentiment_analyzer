@@ -1,6 +1,7 @@
 import unittest
 
-from services.scraper import InvalidMapsInput, build_scrape_target, review_identity
+from services.maps_url import InvalidMapsInput, build_scrape_target
+from services.scraper import review_identity
 
 
 class ScrapeTargetTests(unittest.TestCase):
