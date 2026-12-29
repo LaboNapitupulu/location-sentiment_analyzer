@@ -531,14 +531,16 @@ async def _open_reviews_panel(page: Page) -> bool:
     if await _reviews_panel_is_open(page):
         return True
 
+    # Signed-out visitors get a sign-in dialog from the "more reviews" button.
+    # The dialog covers the page, so the tab has to be tried first.
     selectors = (
-        "button[jsaction*='reviewChart.moreReviews']",
-        "button[aria-label*='Ulasan']",
-        "button[aria-label*='ulasan']",
-        "button[aria-label*='Reviews']",
-        "button[aria-label*='reviews']",
+        "button[role='tab'][aria-label*='Ulasan']",
+        "button[role='tab'][aria-label*='Reviews']",
         "button[role='tab']:has-text('Ulasan')",
         "button[role='tab']:has-text('Reviews')",
+        "button[jsaction*='reviewChart.moreReviews']",
+        "button[aria-label*='Ulasan']",
+        "button[aria-label*='Reviews']",
         "button:has-text('Lihat semua ulasan')",
         "button:has-text('See all reviews')",
         ".F7nice",
@@ -554,6 +556,7 @@ async def _open_reviews_panel(page: Page) -> bool:
                 await candidate.click(timeout=4000)
                 if await _wait_for_reviews_panel(page):
                     return True
+                await page.keyboard.press("Escape")
             except Exception:
                 continue
 
@@ -641,6 +644,12 @@ async def _find_review_feed(page: Page) -> Locator | None:
 _EXTRACT_REVIEWS_JS = """
 (args) => {
     let blocks = [...document.querySelectorAll(args.reviewSelector)];
+    const knownMarkup = blocks.length > 0;
+    const metadata = /local guide|\\d+\\s+(ulasan|foto|reviews?|photos?)\\b|(lalu|ago)$/i;
+    const isAfter = (node, marker) =>
+        Boolean(marker) && Boolean(
+            marker.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING
+        );
     
     // Fallback for new Google Maps DOM where data-review-id / jftiEf is missing
     if (blocks.length === 0) {
@@ -673,22 +682,33 @@ _EXTRACT_REVIEWS_JS = """
         if (seenElements.has(block)) continue;
         seenElements.add(block);
 
+        // A review without text can still carry an owner reply, which uses the
+        // same text class. Everything from the reply heading on is not a review.
+        const ownerReply = block.querySelector(".CDe7pd") ||
+            [...block.querySelectorAll("span, div")].find(element =>
+                /^(Respons dari pemilik|Response from the owner)/i.test(element.textContent.trim())
+            );
+
         let text = "";
         for (const selector of args.textSelectors) {
-            const element = block.querySelector(selector);
+            const element = [...block.querySelectorAll(selector)].find(
+                candidate => !isAfter(candidate, ownerReply)
+            );
             const candidate = element?.innerText?.trim() || "";
             if (candidate && !["Lainnya", "More"].includes(candidate)) {
                 text = candidate;
                 break;
             }
         }
-        // Fallback for text if selectors fail (get the longest text block)
-        if (!text) {
-             const spans = [...block.querySelectorAll("span")];
+        // Longest-span fallback, only when Google's known markup is gone.
+        // With known markup, missing text means a rating-only review.
+        if (!text && !knownMarkup) {
+             const spans = [...block.querySelectorAll("span")]
+                 .filter(span => !isAfter(span, ownerReply));
              let longest = "";
              for (const span of spans) {
                  const t = span.innerText?.trim() || "";
-                 if (t.length > longest.length && !t.includes("bintang") && !t.includes("star") && t.length > 10) {
+                 if (t.length > longest.length && !t.includes("bintang") && !t.includes("star") && !metadata.test(t) && t.length > 10) {
                      longest = t;
                  }
              }
@@ -902,7 +922,17 @@ async def _run_scraper(
                 "or the Google Maps interface may have changed."
             )
 
-        if settings.sort_newest:
+        # Signed-out visitors only get a handful of reviews, and the sort control
+        # opens a sign-in dialog. Use what is visible and say so.
+        limited_view = await _is_limited_view(page)
+        if limited_view:
+            yield _safe_status(
+                "Google Maps is showing a limited view, so only a few reviews are available.",
+                stage="reviews",
+                current=25,
+                total=100,
+            )
+        elif settings.sort_newest:
             sorted_newest = await _sort_reviews_newest(page)
             if sorted_newest:
                 yield _safe_status(
@@ -916,7 +946,7 @@ async def _run_scraper(
         reviews: list[dict[str, Any]] = []
         seen_keys: set[str] = set()
         stagnant_rounds = 0
-        max_stagnant_rounds = 12
+        max_stagnant_rounds = 3 if limited_view else 12
 
         while len(reviews) < max_reviews and stagnant_rounds < max_stagnant_rounds:
             await _expand_visible_reviews(page)
@@ -970,7 +1000,12 @@ async def _run_scraper(
             (
                 f"Scraping complete: {len(final_reviews)} reviews found."
                 if not warning
-                else f"Only {len(final_reviews)} reviews were available or could be loaded."
+                else (
+                    f"Google Maps limited view: only {len(final_reviews)} reviews could be "
+                    "read, too few to represent this place."
+                    if limited_view
+                    else f"Only {len(final_reviews)} reviews were available or could be loaded."
+                )
             ),
             stage="scrape_complete",
             current=len(final_reviews),

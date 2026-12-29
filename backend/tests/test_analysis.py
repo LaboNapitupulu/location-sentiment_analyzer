@@ -69,6 +69,22 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(detect_review_language("The service was excellent"), "multilingual")
         self.assertEqual(detect_review_language("Très bon restaurant"), "multilingual")
 
+    def test_short_indonesian_reviews_use_the_indonesian_model(self) -> None:
+        for text in (
+            "Jelek", "Keren", "Mahal", "Parkir susah", "Kecewa berat, makanannya basi",
+            "Recommended banget", "Pelayanannya lambat", "Petugas jutek",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(detect_review_language(text), "id")
+
+    def test_short_foreign_reviews_use_the_multilingual_model(self) -> None:
+        for text in (
+            "Good", "Worst experience ever", "Overpriced and crowded", "Muy bueno",
+            "Sehr schön", "とても良い", "The food di sini was not good",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(detect_review_language(text), "multilingual")
+
     def test_analyzer_preserves_order_across_language_models(self) -> None:
         analyzer = NLPAnalyzer()
         analyzer._pipeline = lambda texts, **_: [

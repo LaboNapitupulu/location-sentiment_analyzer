@@ -103,6 +103,7 @@ cd backend
 cd ..\frontend
 npm ci
 npm run lint
+npm test
 npm run build
 ```
 
@@ -112,7 +113,7 @@ GitHub Actions runs the same backend and frontend checks on pull requests and pu
 
 ## Troubleshooting: Google Maps "Limited View"
 
-If Google Maps hides reviews due to unusual traffic, create a local authenticated browser profile:
+Without a signed-in Google session, Google Maps shows a limited view with only about five reviews per place. The app still analyzes them and displays a warning, but the sample is too small to represent the place. To read more reviews, create a local authenticated browser profile, preferably with a separate Google account:
 
 ```powershell
 cd backend

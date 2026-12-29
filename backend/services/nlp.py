@@ -2,6 +2,7 @@ import gc
 import re
 import threading
 from collections import Counter
+from functools import lru_cache
 from typing import Any
 
 from config import settings
@@ -16,23 +17,49 @@ _INDONESIAN_MARKERS = {
     "buruk", "dan", "dari", "dengan", "di", "enak", "ini", "itu", "juga",
     "karena", "ke", "kami", "kurang", "mantap", "makanan", "murah", "nyaman",
     "pelayanan", "ramah", "sangat", "saya", "sekali", "tempat", "tidak",
-    "untuk", "yang",
+    "untuk", "yang", "abis", "aja", "antre", "ga", "gak", "indah", "jelek",
+    "jorok", "keren", "kotor", "lama", "lumayan", "mahal", "mantul", "nggak",
+    "panas", "puas", "suka", "susah",
 }
 _ENGLISH_MARKERS = {
     "and", "awful", "bad", "beautiful", "clean", "excellent", "food", "good",
     "great", "is", "location", "nice", "not", "place", "service", "staff",
     "the", "this", "very", "was", "with", "worst",
 }
+_DETECTABLE_LANGUAGES = [
+    "id", "ms", "en", "es", "fr", "de", "it", "nl", "ja", "zh", "ko", "ru", "ar",
+]
+
+
+@lru_cache(maxsize=1)
+def _language_identifier() -> Any:
+    import py3langid
+
+    py3langid.set_languages(_DETECTABLE_LANGUAGES)
+    return py3langid
 
 
 def detect_review_language(text: str) -> str:
-    """Route clear Indonesian text locally and everything else multilingual."""
+    """Return "id" for Indonesian text and "multilingual" for everything else.
+
+    Marker words decide first because they handle slang and mixed sentences.
+    The statistical identifier covers short reviews without any marker.
+    """
     words = re.findall(r"[a-z]+", str(text).casefold())
     indonesian_score = sum(word in _INDONESIAN_MARKERS for word in words)
     english_score = sum(word in _ENGLISH_MARKERS for word in words)
+    # "-nya" is a very common Indonesian suffix and does not occur in English.
+    indonesian_score += sum(
+        word.endswith("nya") and word not in _INDONESIAN_MARKERS and len(word) > 5
+        for word in words
+    )
     if indonesian_score > 0 and indonesian_score >= english_score:
         return "id"
-    return "multilingual"
+    if english_score > 0:
+        return "multilingual"
+    language, _ = _language_identifier().classify(str(text))
+    # Malay is close enough that short Indonesian reviews are often labelled "ms".
+    return "id" if language in {"id", "ms"} else "multilingual"
 
 
 class NLPAnalyzer:
