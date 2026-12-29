@@ -99,6 +99,23 @@ def _event(payload: dict) -> str:
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
 
 
+def _review_keywords(reviews: list[dict], top_n: int = 10) -> list[dict]:
+    keywords = nlp_analyzer.extract_keywords(
+        [str(review["text"]) for review in reviews],
+        top_n=top_n,
+    )
+    return [
+        {
+            "text": keyword["text"],
+            "value": keyword["value"],
+            "review_ids": [
+                reviews[index]["review_id"] for index in keyword["review_indexes"]
+            ],
+        }
+        for keyword in keywords
+    ]
+
+
 def _client_key(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
@@ -450,13 +467,13 @@ async def analyze_url(
                     }
                 )
 
-                positive_texts = [
-                    review["text"]
+                positive_reviews = [
+                    review
                     for review in reviews_data
                     if review["sentiment"] == "Positive"
                 ]
-                negative_texts = [
-                    review["text"]
+                negative_reviews = [
+                    review
                     for review in reviews_data
                     if review["sentiment"] == "Negative"
                 ]
@@ -468,10 +485,10 @@ async def analyze_url(
                     "stats": build_statistics(reviews_data),
                     "reviews": reviews_data,
                     "anomalies": anomalies,
-                    "keywords": nlp_analyzer.extract_keywords(texts),
+                    "keywords": _review_keywords(reviews_data),
                     "keyword_groups": {
-                        "positive": nlp_analyzer.extract_keywords(positive_texts, top_n=8),
-                        "negative": nlp_analyzer.extract_keywords(negative_texts, top_n=8),
+                        "positive": _review_keywords(positive_reviews, top_n=8),
+                        "negative": _review_keywords(negative_reviews, top_n=8),
                     },
                     "meta": {
                         "analyzed_count": len(reviews_data),

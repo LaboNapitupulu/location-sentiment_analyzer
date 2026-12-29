@@ -145,3 +145,43 @@ test('every warning stays visible, including the language fallback', async () =>
   screen.getByText('Translation is unavailable.')
   screen.getByText(/2 non-Indonesian reviews/)
 })
+
+test('a keyword shows exactly the reviews it was found in', async () => {
+  const review = (id: string, text: string) => (
+    { review_id: id, text, rating: 2, sentiment: 'Negative', confidence: 0.9 }
+  )
+  analyze = async () => sse([{
+    ...complete({ analyzed_count: 3 }),
+    reviews: [review('a', 'Staf gak ramah'), review('b', 'Staf ramah'), review('c', 'Mahal')],
+    keywords: [{ text: 'tidak ramah', value: 1, review_ids: ['a'] }],
+  }])
+  render(<App />)
+  submit(MAPS_URL)
+
+  fireEvent.click(await screen.findByRole('button', { name: /^tidak ramah/ }))
+  screen.getByText('Showing 1 of 1 matching reviews')
+  screen.getByText(/Staf gak ramah/)
+})
+
+test('OpenStreetMap and photo licenses are credited', async () => {
+  const fetchMock = vi.mocked(fetch)
+  const original = fetchMock.getMockImplementation()!
+  fetchMock.mockImplementation((url, init) => String(url).includes('/details/')
+    ? Promise.resolve(Response.json({
+        place_id: 'osm-N-1', display_name: 'Monas', formatted_address: 'Jakarta', primary_type: '',
+        map_uri: '', map_provider: '', analysis_value: MAPS_URL, provider: 'openstreetmap',
+        data_attribution: '© OpenStreetMap contributors', photo_url: 'https://upload.wikimedia.org/a.jpg',
+        photo_attributions: [{
+          display_name: 'Ani', uri: 'https://commons.wikimedia.org/a',
+          license: 'CC BY-SA 4.0', license_uri: 'https://creativecommons.org/licenses/by-sa/4.0',
+        }],
+      }))
+    : original(url, init))
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'Monas' }))
+  fireEvent.click(await screen.findByRole('option'))
+
+  await screen.findByText(/© OpenStreetMap contributors/)
+  expect(screen.getByRole('link', { name: 'Ani' }).getAttribute('href')).toContain('commons.wikimedia.org')
+  expect(screen.getByRole('link', { name: 'CC BY-SA 4.0' }).getAttribute('href')).toContain('creativecommons.org')
+})

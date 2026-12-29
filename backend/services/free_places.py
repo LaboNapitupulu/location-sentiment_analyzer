@@ -352,7 +352,10 @@ async def get_free_place_details(
             tags.get("addr:postcode"),
             tags.get("addr:country"),
         ]
-    ) or fallback_address.strip()
+    )
+    # A postcode or country alone does not locate a place.
+    if fallback_address.strip() and not (tags.get("addr:street") or tags.get("addr:city")):
+        address = fallback_address.strip()
 
     photo_filename: str | None = None
     tagged_image = tags.get("wikimedia_commons") or tags.get("image")
@@ -368,13 +371,13 @@ async def get_free_place_details(
     photo = await _commons_photo(photo_filename) if photo_filename else None
 
     type_name = {"N": "node", "W": "way", "R": "relation"}[osm_type]
-    primary_type = (
-        tags.get("tourism")
-        or tags.get("amenity")
-        or tags.get("shop")
-        or tags.get("leisure")
-        or tags.get("building")
-        or ""
+    primary_type = next(
+        (
+            tags[key]
+            for key in ("tourism", "amenity", "shop", "leisure", "building")
+            if tags.get(key, "yes") != "yes"
+        ),
+        "",
     ).replace("_", " ").title()
     result = {
         "place_id": place_id,
@@ -387,7 +390,7 @@ async def get_free_place_details(
         "photo_url": None,
         "photo_attributions": [],
         "provider": "openstreetmap",
-        "data_attribution": "© OpenStreetMap contributors · Pencarian oleh Photon",
+        "data_attribution": "© OpenStreetMap contributors · Search by Photon",
         "latitude": latitude,
         "longitude": longitude,
     }

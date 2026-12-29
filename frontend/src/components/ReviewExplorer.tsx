@@ -19,6 +19,7 @@ type ReviewExplorerProps = {
   reviews: Review[]
   anomalies: Review[]
   selectedKeyword?: string | null
+  keywordReviewIds?: Set<string> | null
   onClearKeyword?: () => void
 }
 
@@ -56,6 +57,7 @@ export function ReviewExplorer({
   reviews,
   anomalies,
   selectedKeyword,
+  keywordReviewIds,
   onClearKeyword,
 }: ReviewExplorerProps) {
   const [activeTab, setActiveTab] = useState<TabType>('All')
@@ -104,12 +106,7 @@ export function ReviewExplorer({
         }
 
         // Keyword filter from SentimentChart
-        if (selectedKeyword) {
-          const kw = selectedKeyword.toLowerCase()
-          const inOriginal = review.text.toLowerCase().includes(kw)
-          const inTrans = review.translation_en?.toLowerCase().includes(kw) ?? false
-          if (!inOriginal && !inTrans) return false
-        }
+        if (keywordReviewIds && !keywordReviewIds.has(review.review_id ?? '')) return false
 
         // Search query
         if (searchQuery.trim()) {
@@ -129,7 +126,7 @@ export function ReviewExplorer({
         if (sortBy === 'rating_asc') return (a.rating ?? 0) - (b.rating ?? 0)
         return 0
       })
-  }, [reviews, activeTab, ratingFilter, selectedKeyword, searchQuery, sortBy, anomalyKeySet])
+  }, [reviews, activeTab, ratingFilter, keywordReviewIds, searchQuery, sortBy, anomalyKeySet])
 
   const displayedReviews = useMemo(() => {
     return filteredReviews.slice(0, visibleCount)

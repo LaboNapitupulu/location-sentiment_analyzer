@@ -15,7 +15,7 @@ import { cn } from './lib/utils'
 
 
 type Stats = Record<Sentiment, number>
-export type Keyword = { text: string; value: number }
+export type Keyword = { text: string; value: number; review_ids: string[] }
 
 export type ResultData = {
   status: 'Complete'
@@ -133,6 +133,7 @@ function App() {
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([])
   const [suggestionsLoading, setSuggestionsLoading] = useState(false)
   const [suggestionsError, setSuggestionsError] = useState('')
+  const [suggestionsProvider, setSuggestionsProvider] = useState('')
 
   const abortControllerRef = useRef<AbortController | null>(null)
   const placesAbortControllerRef = useRef<AbortController | null>(null)
@@ -190,8 +191,9 @@ function App() {
           signal: controller.signal,
         })
         if (!response.ok) throw new Error('Place search failed')
-        const payload = await response.json() as { suggestions?: PlaceSuggestion[] }
+        const payload = await response.json() as { suggestions?: PlaceSuggestion[]; provider?: string }
         setSuggestions(Array.isArray(payload.suggestions) ? payload.suggestions : [])
+        setSuggestionsProvider(payload.provider ?? '')
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return
         setSuggestions([])
@@ -243,6 +245,16 @@ function App() {
     if (!isLoading || progress < 5 || progress >= 100 || elapsedSeconds < 2) return null
     return Math.max(0, Math.round((elapsedSeconds * (100 - progress)) / progress))
   }, [elapsedSeconds, isLoading, progress])
+
+  // The backend knows which reviews contain a keyword. Matching the text here
+  // would miss variants such as "gak ramah" for the keyword "tidak ramah".
+  const keywordReviewIds = useMemo(() => {
+    if (!resultData || !selectedKeyword) return null
+    const { keywords, keyword_groups: groups } = resultData
+    return new Set([...keywords, ...(groups?.positive ?? []), ...(groups?.negative ?? [])]
+      .filter((keyword) => keyword.text === selectedKeyword)
+      .flatMap((keyword) => keyword.review_ids))
+  }, [resultData, selectedKeyword])
 
   const closeStream = () => {
     abortControllerRef.current?.abort()
@@ -477,6 +489,7 @@ function App() {
           suggestions={suggestions}
           suggestionsLoading={suggestionsLoading}
           suggestionsError={suggestionsError}
+          suggestionsProvider={suggestionsProvider}
           selectSuggestion={selectSuggestion}
         />
 
@@ -600,6 +613,7 @@ function App() {
                 reviews={resultData.reviews}
                 anomalies={resultData.anomalies}
                 selectedKeyword={selectedKeyword}
+                keywordReviewIds={keywordReviewIds}
                 onClearKeyword={() => setSelectedKeyword(null)}
               />
             </div>

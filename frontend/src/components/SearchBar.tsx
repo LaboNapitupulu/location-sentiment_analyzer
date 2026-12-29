@@ -22,6 +22,7 @@ type SearchBarProps = {
   suggestions: PlaceSuggestion[]
   suggestionsLoading: boolean
   suggestionsError: string
+  suggestionsProvider: string
   selectSuggestion: (suggestion: PlaceSuggestion) => void
 }
 
@@ -41,6 +42,7 @@ export function SearchBar({
   suggestions,
   suggestionsLoading,
   suggestionsError,
+  suggestionsProvider,
   selectSuggestion,
 }: SearchBarProps) {
   const [selectedIndex, setSelectedIndex] = useState<number>(-1)
@@ -165,7 +167,7 @@ export function SearchBar({
               {suggestionsLoading && (
                 <div className="flex items-center gap-2.5 px-4 py-3.5 text-xs sm:text-sm text-[#5f6368] dark:text-[#9aa0a6]">
                   <LoaderCircle className="h-4 w-4 animate-spin text-[#4285F4]" />
-                  <span>Searching Google Places…</span>
+                  <span>Searching places…</span>
                 </div>
               )}
 
@@ -179,7 +181,7 @@ export function SearchBar({
                 <ul
                   ref={listRef}
                   role="listbox"
-                  aria-label="Google Place suggestions"
+                  aria-label="Place suggestions"
                   className="divide-y divide-[#f1f3f4] dark:divide-[#3c4043] py-1"
                 >
                   {suggestions.map((suggestion, index) => {
@@ -218,6 +220,12 @@ export function SearchBar({
                     )
                   })}
                 </ul>
+              )}
+
+              {!suggestionsLoading && suggestions.length > 0 && suggestionsProvider === 'openstreetmap' && (
+                <p className="px-4 py-2 text-[11px] text-[#5f6368] dark:text-[#9aa0a6]">
+                  © OpenStreetMap contributors · Search by Photon
+                </p>
               )}
             </motion.div>
           )}

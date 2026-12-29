@@ -24,6 +24,15 @@ export type PlaceDetails = {
   }>
 }
 
+function CreditLink({ label, uri }: { label: string; uri?: string }) {
+  if (!uri || !/^https?:\/\//i.test(uri)) return <>{label}</>
+  return (
+    <a href={uri} target="_blank" rel="noreferrer" className="underline hover:text-blue-600 dark:hover:text-blue-400">
+      {label}
+    </a>
+  )
+}
+
 export function PlacePreview({ place }: { place: PlaceDetails }) {
   const [imageFailed, setImageFailed] = useState(false)
   useEffect(() => setImageFailed(false), [place.photo_url])
@@ -48,6 +57,7 @@ export function PlacePreview({ place }: { place: PlaceDetails }) {
       }).toString()}`
     : ''
 
+  const photoCredit = showPhoto ? place.photo_attributions[0] : undefined
   const mapLink = place.map_uri || place.google_maps_uri
 
   return (
@@ -58,7 +68,7 @@ export function PlacePreview({ place }: { place: PlaceDetails }) {
       transition={{ duration: 0.35 }}
       className="mt-6 w-full max-w-2xl mx-auto"
     >
-      <article className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-elevated dark:shadow-elevated-dark overflow-hidden">
+      <article className="text-left bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-elevated dark:shadow-elevated-dark overflow-hidden">
         <div className="grid grid-cols-1 sm:grid-cols-[200px_1fr]">
           
           {/* Media preview section */}
@@ -124,7 +134,7 @@ export function PlacePreview({ place }: { place: PlaceDetails }) {
             </div>
 
             {/* Coordinates and photo attribution */}
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
               {hasCoordinates && (
                 <span className="flex items-center gap-1 font-mono">
                   <Navigation className="w-3 h-3 text-slate-400" />
@@ -132,9 +142,14 @@ export function PlacePreview({ place }: { place: PlaceDetails }) {
                 </span>
               )}
 
-              {showPhoto && place.photo_attributions.length > 0 && (
-                <span className="truncate max-w-[200px]">
-                  Photo: {place.photo_attributions[0].display_name}
+              {place.data_attribution && <span>{place.data_attribution}</span>}
+
+              {photoCredit && (
+                <span className="break-words min-w-0">
+                  Photo: <CreditLink label={photoCredit.display_name} uri={photoCredit.uri} />
+                  {photoCredit.license && (
+                    <> · <CreditLink label={photoCredit.license} uri={photoCredit.license_uri} /></>
+                  )}
                 </span>
               )}
             </div>

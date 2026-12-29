@@ -10,6 +10,7 @@ import {
   Layers, 
   AlertTriangle 
 } from 'lucide-react'
+import { reviewsToCsv } from '../lib/csv'
 import { cn } from '../lib/utils'
 import type { ResultData } from '../App'
 import type { PlaceDetails } from './PlacePreview'
@@ -50,20 +51,7 @@ export function AnalyticsKPIHeader({ resultData, place, onClear }: AnalyticsKPIH
   }, [resultData])
 
   const exportCSV = () => {
-    const headers = ['Review ID', 'Author', 'Rating', 'Sentiment', 'Confidence', 'Date', 'Original Text', 'English Translation']
-    const rows = resultData.reviews.map(r => [
-      `"${(r.review_id || '').replace(/"/g, '""')}"`,
-      `"${(r.author || 'Anonymous').replace(/"/g, '""')}"`,
-      r.rating !== null ? r.rating : '',
-      r.sentiment,
-      (r.confidence * 100).toFixed(1) + '%',
-      `"${(r.date || '').replace(/"/g, '""')}"`,
-      `"${r.text.replace(/"/g, '""')}"`,
-      `"${(r.translation_en || r.text).replace(/"/g, '""')}"`,
-    ])
-
-    const csvContent = [headers.join(','), ...rows.map(row => row.join(','))].join('\r\n')
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const blob = new Blob([reviewsToCsv(resultData.reviews)], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     const filename = place?.display_name 

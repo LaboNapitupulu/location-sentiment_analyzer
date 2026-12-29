@@ -54,6 +54,34 @@ class AnalysisTests(unittest.TestCase):
         self.assertIn("tidak ramah", terms)
         self.assertIn("tidak cepat", terms)
 
+    def _terms(self, *reviews: str) -> dict[str, list[int]]:
+        keywords = NLPAnalyzer().extract_keywords(list(reviews), top_n=50)
+        return {item["text"]: item["review_indexes"] for item in keywords}
+
+    def test_informal_negation_is_recognized(self) -> None:
+        for negation in ("tidak", "gak", "ga", "nggak", "enggak"):
+            with self.subTest(negation=negation):
+                self.assertEqual(self._terms(f"Makanan {negation} enak"), {
+                    "makanan": [0], "tidak enak": [0],
+                })
+
+    def test_negation_skips_intensifiers_but_not_sentences(self) -> None:
+        self.assertIn("tidak ramah", self._terms("Staf tidak terlalu ramah"))
+        self.assertIn("tidak ada parkir", self._terms("Tidak ada parkir"))
+        self.assertIn("ramah", self._terms("Mahal? Tidak. Ramah pula"))
+
+    def test_english_filler_words_are_not_keywords(self) -> None:
+        self.assertEqual(
+            self._terms("The food was good and the staff wasn't friendly"),
+            {"food": [0], "good": [0], "staff": [0], "not friendly": [0]},
+        )
+
+    def test_possessive_suffix_is_merged_and_reviews_are_counted_once(self) -> None:
+        terms = self._terms("Pelayanannya cepat, pelayanan bagus", "Pelayanan lambat", "AC mati")
+        self.assertEqual(terms["pelayanan"], [0, 1])
+        self.assertEqual(terms["ac"], [2])
+        self.assertNotIn("pelayanannya", terms)
+
     def test_low_confidence_rating_conflict_is_not_an_anomaly(self) -> None:
         reviews = [
             {

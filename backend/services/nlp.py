@@ -1,7 +1,6 @@
 import gc
 import re
 import threading
-from collections import Counter
 from functools import lru_cache
 from typing import Any
 
@@ -60,6 +59,72 @@ def detect_review_language(text: str) -> str:
     language, _ = _language_identifier().classify(str(text))
     # Malay is close enough that short Indonesian reviews are often labelled "ms".
     return "id" if language in {"id", "ms"} else "multilingual"
+
+
+_KEYWORD_STOPWORDS = {
+    "dan", "di", "ke", "dari", "untuk", "pada", "dengan", "oleh", "atau",
+    "yang", "ini", "itu", "juga", "sudah", "belum", "hanya", "harus",
+    "saya", "aku", "kami", "kita", "kamu", "anda", "dia", "mereka", "nya",
+    "ada", "bisa", "dapat", "mau", "akan", "punya", "perlu", "buat",
+    "adalah", "merupakan", "menjadi", "sangat", "banget", "sekali", "lebih",
+    "paling", "cukup", "agak", "lumayan", "sedikit", "banyak", "semua",
+    "setiap", "beberapa", "ya", "yg", "yah", "nih", "deh", "sih", "loh",
+    "kok", "pun", "saja", "aja", "lagi", "masih", "tetap", "saat", "ketika",
+    "jadi", "karena", "kalau", "jika", "tapi", "tetapi", "namun", "walaupun",
+    "meski", "hingga", "sampai", "tempat", "lokasi", "sini", "sana", "dalam",
+    "luar", "hari", "kali", "waktu", "jam", "menit", "google", "maps",
+    "terlalu", "begitu",
+    "the", "and", "for", "are", "was", "were", "has", "have", "had", "been",
+    "this", "that", "these", "those", "there", "here", "they", "them", "their",
+    "you", "your", "our", "its", "with", "from", "but", "very", "really",
+    "too", "just", "also", "all", "can", "could", "would", "will", "did",
+    "does", "than", "then", "when", "what", "which", "who", "how", "some",
+    "any", "more", "most", "much", "many", "about", "into", "out", "place",
+}
+_NEGATIONS = {
+    **dict.fromkeys(("tidak", "tak", "gak", "ga", "gk", "nggak", "ngga", "enggak"), "tidak"),
+    "bukan": "bukan",
+    "kurang": "kurang",
+    **dict.fromkeys(("not", "never"), "not"),
+}
+_SHORT_KEYWORDS = {"ac", "wc"}
+_WORDS_ENDING_IN_NYA = {"bertanya", "tanya", "ternyata"}
+
+
+def _keyword_terms(text: str) -> list[str]:
+    """Split a review into keywords, joining a negation with the word it negates."""
+    terms: list[str] = []
+    normalized = re.sub(r"n['\u2019]t\b", " not", text.lower())
+    for clause in re.split(r"[.,;:!?\n]+", normalized):
+        words = [
+            word.removesuffix("nya")
+            if len(word) > 6 and word not in _WORDS_ENDING_IN_NYA
+            else word
+            for word in re.findall(r"[^\W\d_]{2,}", clause)
+        ]
+        position = 0
+        while position < len(words):
+            word = words[position]
+            position += 1
+            if word in _NEGATIONS:
+                prefix = _NEGATIONS[word]
+                if words[position : position + 1] == ["ada"]:
+                    prefix += " ada"
+                    position += 1
+                for offset, candidate in enumerate(words[position : position + 3]):
+                    if candidate in _NEGATIONS:
+                        break
+                    if _is_keyword(candidate):
+                        terms.append(f"{prefix} {candidate}")
+                        position += offset + 1
+                        break
+            elif _is_keyword(word):
+                terms.append(word)
+    return terms
+
+
+def _is_keyword(word: str) -> bool:
+    return word in _SHORT_KEYWORDS or (len(word) >= 3 and word not in _KEYWORD_STOPWORDS)
 
 
 class NLPAnalyzer:
@@ -204,43 +269,17 @@ class NLPAnalyzer:
         self,
         reviews: list[str],
         top_n: int = 10,
-    ) -> list[dict[str, int | str]]:
-        stopwords = {
-            "dan", "di", "ke", "dari", "untuk", "pada", "dengan", "oleh", "atau",
-            "yang", "ini", "itu", "juga", "sudah", "belum",
-            "saya", "aku", "kami", "kita", "kamu", "anda", "dia", "mereka", "nya",
-            "ada", "bisa", "dapat", "harus", "mau", "akan", "punya", "perlu",
-            "adalah", "merupakan", "menjadi", "sangat", "banget", "sekali", "lebih",
-            "paling", "cukup", "agak", "lumayan", "sedikit", "banyak", "semua",
-            "setiap", "beberapa", "ya", "yg", "yah", "nih", "deh", "sih", "loh",
-            "kok", "pun", "saja", "lagi", "masih", "tetap", "saat", "ketika",
-            "jadi", "karena", "kalau", "jika", "tapi", "namun", "walaupun", "meski",
-            "hingga", "sampai", "tempat", "lokasi", "sini", "sana", "dalam", "luar",
-            "hari", "kali", "waktu", "jam", "menit", "google", "maps",
-        }
-
-        all_words: list[str] = []
-        negations = {"tidak", "tak", "bukan", "kurang"}
-        for text in reviews:
-            words = re.findall(r"\b[^\W\d_]{3,}\b", str(text).lower(), flags=re.UNICODE)
-            for index, word in enumerate(words):
-                if word in negations:
-                    next_word = next(
-                        (
-                            candidate
-                            for candidate in words[index + 1 : index + 3]
-                            if candidate not in stopwords and candidate not in negations
-                        ),
-                        None,
-                    )
-                    if next_word:
-                        all_words.append(f"{word} {next_word}")
-                    continue
-                if word not in stopwords:
-                    all_words.append(word)
-
-        counter = Counter(all_words)
-        return [{"text": word, "value": count} for word, count in counter.most_common(top_n)]
+    ) -> list[dict[str, Any]]:
+        """Return the terms found in most reviews and the indexes of those reviews."""
+        found_in: dict[str, list[int]] = {}
+        for index, text in enumerate(reviews):
+            for term in dict.fromkeys(_keyword_terms(str(text))):
+                found_in.setdefault(term, []).append(index)
+        ranked = sorted(found_in.items(), key=lambda item: len(item[1]), reverse=True)
+        return [
+            {"text": term, "value": len(indexes), "review_indexes": indexes}
+            for term, indexes in ranked[:top_n]
+        ]
 
     def cleanup(self) -> None:
         self._pipeline = None
